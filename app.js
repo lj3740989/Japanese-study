@@ -246,6 +246,7 @@ function fbHtml(q,ok){return `<div class="box${ok?'':' tip'}"><b>${ok?'정답!':
 let DR=null;
 function types(){
 if(!DR){app.innerHTML=`<h1>시험 유형별 연습</h1><p class="lead">실제 ${LV} 시험은 아래 ${TYPES.filter(t=>t.groups().length).length}가지 유형으로 나와요. 문제는 공식 문제를 옮긴 게 아니라 같은 형식으로 새로 만든 것이에요.</p>
+<div class="box tip"><b>기출 경향: 많이 틀리는 곳</b>① 한 문장에 조사(に·で·を·から)가 여러 개 나올 때 ② 날짜 표현(おととい·あさって·再来週) ③ 동작 연결(～てから·～たあとで·～ながら·～あいだに) ④ 비슷한 접속(から·ので·のに·ても)은 앞뒤 논리로 고르기 ⑤ 문법 문제처럼 보여도 빈칸 옆 단어를 몰라서 틀리는 경우. 풀 때는 보기보다 문장을 먼저 끝까지 읽고, 단서가 되는 말(ので=이유, 前に=전, あとで=후, ために=목적)을 찾으세요.</div>
 <div class="box"><b>공식 예제도 꼭 풀어 보세요</b>JLPT 공식 사이트에 레벨별 예제 문제가 있어요. 실제 시험지 모양을 확인할 수 있어요.<div class="row"><a class="btn ghost" href="${OFFICIAL_SAMPLES}" target="_blank" rel="noopener">JLPT 공식 예제 문제 열기</a></div><p class="note">${esc(OFFICIAL_SAMPLES)}</p></div>
 ${SECS.map(sec=>`<h2>${sec}</h2><div class="path">${TYPES.filter(t=>t.sec===sec&&t.groups().length).map(t=>`<button class="step tstep" data-tk="${t.k}"><span class="n jp">${t.jp[0]}</span><span><span class="h3"><span class="jp">${t.jp}</span> · ${t.ko}</span><span class="p">${t.d}</span></span><span class="pct">${ui['best_'+LV+t.k]!=null?`최근 ${ui['best_'+LV+t.k]}%`:'연습하기'}</span></button>`).join('')}</div>`).join('')}`;return}
 if(DR.i>=DR.qs.length){const p=Math.round(DR.ok/DR.qs.length*100);ui['best_'+LV+DR.k]=p;saveUi();const t=TBY[DR.k];
