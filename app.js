@@ -38,7 +38,7 @@ const $=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fs=t=>{const n=[...t].length;return n<=1?150:n<=2?110:n<=3?84:n<=5?60:n<=8?44:30};
 const chips=(arr,sel,attr)=>arr.map((g,i)=>`<button class="chip${sel(i)?' on':''}" data-${attr}="${i}">${esc(g[0])}</button>`).join('');
-function nav(r){$('#steps').innerHTML=[['home','홈'],...ORDER.map(m=>[m,MODS[m].short]),['read','読 독해'],['listen','聴 청해'],['types','型 유형별 연습'],['mock','試 모의고사'],['review','복습']].map(([h,l])=>`<a href="#${h}"${r===h||(r==='quiz'&&Q.from===h)?' class="on"':''}>${l}</a>`).join('')}
+function nav(r){$('#steps').innerHTML=[['home','홈'],...ORDER.map(m=>[m,MODS[m].short]),['read','読 독해'],['listen','聴 청해'],['res','♪ 듣기 자료'],['types','型 유형별 연습'],['mock','試 모의고사'],['review','복습']].map(([h,l])=>`<a href="#${h}"${r===h||(r==='quiz'&&Q.from===h)?' class="on"':''}>${l}</a>`).join('')}
 // ---------- 홈 ----------
 function home(){
 const next=ORDER.find(m=>prog(m).p<80)||'grammar';
@@ -177,7 +177,7 @@ PA.r=P.qs;
 // ---------- 청해 ----------
 function listen(){
 const u=ui.listen||(ui.listen={i:0});const L=LISTEN[u.i];
-app.innerHTML=`<h1>청해</h1><p class="lead">실제 시험처럼 상황 설명 → 대화 → 질문 순서로 나와요. 먼저 글자를 보지 말고 들어 보세요. 남자와 여자 목소리 높이를 다르게 했어요.</p>
+app.innerHTML=`<h1>청해</h1><div class="box" style="margin:0 0 14px"><b>진짜 사람 목소리로도 들어 보세요</b>여기 음성은 기기 음성이에요. NHK, 국제교류기금 등의 무료 듣기 자료를 모아 뒀어요. <a href="#res">듣기 자료 보기 →</a></div><p class="lead">실제 시험처럼 상황 설명 → 대화 → 질문 순서로 나와요. 먼저 글자를 보지 말고 들어 보세요. 남자와 여자 목소리 높이를 다르게 했어요.</p>
 <div class="chips">${LISTEN.map((p,i)=>`<button class="chip${i===u.i?' on':''}" data-li="${i}">${i+1}. ${esc(p.t)}${st['listen:'+i]?' ✓':''}</button>`).join('')}</div>
 <div class="card q listen-card"><div><button class="btn" data-play="l">▶ 문제 듣기</button><p class="sub" style="margin:12px 0 0">질문: <span class="jp">${ruby(L.sit.split('。').slice(1).join('。')||L.sit)}</span></p></div></div>
 <div class="note" id="snd"></div>
@@ -279,11 +279,18 @@ ${weakT.length?`<h2>더 연습할 유형</h2><div class="chips">${weakT.map(k=>`
 ${wrong.length?`<h2>틀린 문제 해설</h2>${wrong.map(([q,k])=>`<div class="box tip"><b>${k+1}번 · ${esc(TBY[q.tk].ko)}</b><span class="qq jp">${q.q}</span><br>정답: <span class="${q.raw?'':'jp'}">${q.raw?esc(q.o[q.a]):ruby(q.o[q.a])}</span><br>${esc(q.why)}</div>`).join('')}`:''}
 <div class="row"><button class="btn" id="mkagain">다시 풀기</button><a class="btn ghost" href="#home">홈으로</a></div>`;
 }
+// ---------- 듣기 자료 ----------
+function res(){
+let done={};try{done=JSON.parse(localStorage.getItem('kaidan-res')||'{}')}catch(e){}
+app.innerHTML=`<h1>듣기 자료</h1><p class="lead">이 사이트의 청해는 기기 음성이라 실제 사람 목소리와 달라요. 아래 무료 자료로 진짜 일본어 소리에 익숙해지세요. 위에서부터 순서대로 하면 돼요.</p>
+<div class="path">${RESOURCES.map((r,i)=>`<div class="step res"><span class="n">${i+1}</span><span><span class="h3">${esc(r.name)}</span><span class="p">${esc(r.by)} · ${esc(r.lv)} · 시작 시점: ${esc(r.when)}</span><p>${esc(r.what)}</p><p class="tipline">${esc(r.how)}</p><span class="row" style="margin-top:6px"><a class="btn" href="${r.url}" target="_blank" rel="noopener">열기</a><button class="btn ghost" data-resd="${i}">${done[i]?'✓ 듣는 중':'듣기 시작했어요'}</button></span><span class="note" style="display:block">${esc(r.url)}</span></span></div>`).join('')}</div>
+<div class="box"><b>듣기 공부 요령</b>1) 처음엔 글자 없이 듣기 → 2) 대본·자막 보며 확인 → 3) 다시 글자 없이 듣기. 매일 10분이라도 꾸준히 듣는 게 한 번에 오래 듣는 것보다 효과가 커요.</div>`;
+}
 // ---------- 라우터 ----------
 function route(){
-const r=(location.hash||'#home').slice(1);const v=MODS[r]?r:['home','quiz','review','read','listen','mock','types'].includes(r)?r:'home';
+const r=(location.hash||'#home').slice(1);const v=MODS[r]?r:['home','quiz','review','read','listen','mock','types','res'].includes(r)?r:'home';
 nav(v);
-if(v!=='mock')MK=null;if(v!=='types')DR=null;if(v==='home')home();else if(v==='quiz')quiz();else if(v==='review')review();else if(v==='read')read();else if(v==='listen')listen();else if(v==='mock')mock();else if(v==='types')types();else if(MODS[v].kind==='kana')kana(v);else ({vocab,kanji,grammar})[v]();
+if(v!=='mock')MK=null;if(v!=='types')DR=null;if(v==='home')home();else if(v==='quiz')quiz();else if(v==='review')review();else if(v==='read')read();else if(v==='listen')listen();else if(v==='mock')mock();else if(v==='types')types();else if(v==='res')res();else if(MODS[v].kind==='kana')kana(v);else ({vocab,kanji,grammar})[v]();
 }
 window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
 app.addEventListener('click',e=>{
@@ -305,6 +312,7 @@ if(t.id==='dnext'){DR.i++;DR.answered=false;DR.reveal=0;DR.played=0;types();wind
 if(t.id==='dfuri'){DR.furi=!DR.furi;types();return}
 if(d.tk){startDrill(d.tk);window.scrollTo(0,0);return}
 if(t.id==='tback'){DR=null;types();return}
+if(d.resd!==undefined){let o={};try{o=JSON.parse(localStorage.getItem('kaidan-res')||'{}')}catch(e){}o[d.resd]=!o[d.resd];try{localStorage.setItem('kaidan-res',JSON.stringify(o))}catch(e){}res();return}
 if(t.id==='mkfuri'){MK.furi=!MK.furi;mock();return}
 if(t.id==='mkquit'){MK=null;mock();return}
 if(d.say!==undefined&&!d.vs){say(d.say);return}
