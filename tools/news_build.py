@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""기사 읽기 자료 만들기 도구.
+
+사용법:
+  pip install fugashi unidic-lite --break-system-packages
+  python3 tools/news_build.py 원본.json          # 검사 + data/news/<날짜>.js 생성 + manifest 갱신
+  python3 tools/news_build.py 원본.json --check  # 검사만
+  python3 tools/news_build.py 원본.json --replace  # 그날 파일을 덮어쓰기(다시 만들 때)
+
+원본 JSON 형식 (기사 배열):
+[{"date":"2026-11-29","lv":"N3","cat":"생활","t":"제목(일본어)","tk":"제목(한국어)",
+  "sents":[{"jp":"본문 문장. 단어는 ⟪単語⟫로 감싸요","ko":"번역","g":[["문형","설명"]]}],
+  "words":{"単語":["たんご","뜻"]},
+  "qs":[{"q":"질문","o":["정답","오답","오답","오답"],"why":"해설"}],
+  "links":[["사이트 이름","https://..."]]}]
+- 정답은 항상 o[0] (화면에서 섞여요). 후리가나는 자동으로 달려요. 숫자+조수사는 후리가나를 달지 않아요.
+- 실제 기사 문장을 옮기지 말고, 사실만 참고해서 새로 써요.
+"""
+import sys,os,re,json,glob
+HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirname(HERE)
+sys.path.insert(0,HERE)
+from autoruby import conv as _c
+FIX=[('言{ゆ}','言{い}'),('好{よしみ}','好{こう}'),('化{ばけ}','化{か}'),('未{ひつじ}','未{み}'),('一日{ついたち}','一日{いちにち}'),('何時{いつ}','何時{なんじ}'),('一{いち}泊{はく}','一泊{いっぱく}'),('二{ふた}日{か}','二日{ふつか}'),('一{いち}杯{ばい}','一杯{いっぱい}'),('来{きた}る','来{く}る'),('重{じゅう}そう','重{おも}そう'),('六{むい}つ','六{むっ}つ'),('今日{こんにち}','今日{きょう}'),('車{しゃ}いす','車{くるま}いす'),('外国{がいこく}人{にん}','外国人{がいこくじん}'),('私{わたくし}','私{わたし}'),('日本{にっぽん}','日本{にほん}'),('明日{あす}','明日{あした}'),('大{たい}そうじ','大{おお}そうじ'),('大{だい}そうじ','大{おお}そうじ'),('一{いち}日{にち}','一日{いちにち}'),('一{いち}か','一{いっ}か'),('一{いち}回{かい}','一回{いっかい}'),('二{ふた}日間{かかん}','二日間{ふつかかん}'),('二{ふた}日{か}間{かん}','二日間{ふつかかん}'),('三{みっ}日{か}間{かん}','三日間{みっかかん}')]
+C=set('時分秒円人名歳回日月年階台本冊箱脚字件点杯倍週万千百億度番号枚泊期代目種割軒間類')
+def conv(t):
+    o=''.join(p if not p.strip() else _c(p) for p in re.split(r'(\s+)',t))
+    def f(m):
+        d,k,r=m.groups()
+        if k[0] in C and all(c in C for c in k):return d+k+'​'
+        return d+'​'+k+'{'+r+'}'
+    o=re.sub(r'(\d)([一-龯々]+)\{([^}]+)\}',f,o)
+    for a,b in FIX:o=o.replace(a,b)
+    o=re.sub(r'方\{ほう\}(?!がいい|がよ)','方{かた}',o)
+    return o
+plain=lambda s:re.sub(r'\{[^}]*\}','',s).replace('​','')
+def check(arts):
+    err=[]
+    for i,a in enumerate(arts):
+        p=f'[{i}] {a.get("t","")[:20]}'
+        for k in ['date','lv','cat','t','tk','sents','words','qs','links']:
+            if k not in a:err.append(f'{p}: {k} 없음')
+        if a.get('lv') not in ('N4','N3','N2','N1'):err.append(f'{p}: lv 값 오류')
+        if not re.match(r'^\d{4}-\d{2}-\d{2}$',a.get('date','')):err.append(f'{p}: date 형식 오류')
+        marked=set()
+        for s in a.get('sents',[]):
+            if not s.get('jp') or not s.get('ko'):err.append(f'{p}: 문장에 jp/ko 없음')
+            for w in re.findall(r'⟪(.*?)⟫',s.get('jp','')):marked.add(w)
+        for w in marked:
+            if w not in a.get('words',{}):err.append(f'{p}: ⟪{w}⟫ 뜻이 words에 없음')
+        for w,v in a.get('words',{}).items():
+            if not (isinstance(v,list) and len(v)==2):err.append(f'{p}: words[{w}] 형식 오류')
+        for q in a.get('qs',[]):
+            o=q.get('o',[])
+            if len(o)<3 or len(set(o))!=len(o):err.append(f'{p}: 보기 수 부족이거나 중복: {q.get("q","")[:15]}')
+        if len(a.get('sents',[]))<4:err.append(f'{p}: 문장이 너무 적어요(4개 이상)')
+        if len(a.get('qs',[]))<2:err.append(f'{p}: 문제가 2개 이상 필요해요')
+    return err
+def main():
+    src=sys.argv[1];arts=json.load(open(src,encoding='utf8'))
+    err=check(arts)
+    if err:print('\n'.join(err));sys.exit(1)
+    if '--check' in sys.argv:print('OK',len(arts));return
+    days={}
+    for a in arts:days.setdefault(a['date'],[]).append(a)
+    man_p=os.path.join(ROOT,'data/news/manifest.js')
+    man=[]
+    if os.path.exists(man_p):
+        m=re.search(r'window\.NEWS_MANIFEST=(\[.*\]);',open(man_p,encoding='utf8').read(),re.S)
+        if m:man=json.loads(m.group(1))
+    for d,lst in days.items():
+        fp=os.path.join(ROOT,f'data/news/{d}.js');old=[]
+        if os.path.exists(fp) and '--replace' not in sys.argv:
+            m=re.search(r'NEWS_DAY\("[^"]+",(\[.*\])\);',open(fp,encoding='utf8').read(),re.S)
+            if m:old=json.loads(m.group(1))
+        n={lv:sum(1 for x in old if x['lv']==lv) for lv in ('N4','N3','N2','N1')}
+        for a in lst:
+            n[a['lv']]+=1;a['id']=f"{d}-{a['lv'].lower()}-{n[a['lv']]}"
+            a['t']=conv(a['t'])
+            for s in a['sents']:s['jp']=conv(s['jp'])
+            for q in a['qs']:q['q']=conv(q['q']);q['o']=[conv(o) for o in q['o']];q.setdefault('a',0)
+        allx=old+lst
+        open(fp,'w',encoding='utf8').write(f'// {d} 기사 (기사 형식으로 새로 쓴 학습용 글)\nNEWS_DAY("{d}",'+json.dumps(allx,ensure_ascii=False)+');\n')
+        man=[x for x in man if x['d']!=d]
+        man.append({'d':d,'a':[{'id':x['id'],'lv':x['lv'],'cat':x['cat'],'t':plain(x['t']),'tk':x['tk']} for x in allx]})
+    man.sort(key=lambda x:x['d'],reverse=True)
+    open(man_p,'w',encoding='utf8').write('// 매일 추가되는 기사 목록 (tools/news_build.py가 갱신)\nwindow.NEWS_MANIFEST='+json.dumps(man,ensure_ascii=False)+';\n')
+    print('완료:',', '.join(f'{d} {len(v)}편' for d,v in days.items()))
+if __name__=='__main__':main()

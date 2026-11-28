@@ -5,6 +5,14 @@ const st=()=>{try{const u=JSON.parse(localStorage.getItem('jp_news')||'{}');retu
 const save=u=>{try{localStorage.setItem('jp_news',JSON.stringify(u))}catch(e){}};
 let U=st();U.lv=U.lv||null;U.done=U.done||{};
 let cur=null,openAll=false,furi=true,ans={};
+const BYID={};(window.NEWS||[]).forEach(a=>{a.base=1;BYID[a.id]=a});
+window.NEWS_DAY=(d,arr)=>{arr.forEach(a=>{a.date=d;BYID[a.id]=a})};
+const MAN=()=>window.NEWS_MANIFEST||[];
+const dayOf=id=>{for(const m of MAN())if(m.a.some(x=>x.id===id))return m.d;return null};
+function loadDay(d){return new Promise((ok,ng)=>{const s=document.createElement('script');s.src='data/news/'+d+'.js';s.onload=ok;s.onerror=ng;document.head.appendChild(s)})}
+const order=lv=>[...MAN().flatMap(m=>m.a.filter(x=>x.lv===lv).map(x=>x.id)),...(window.NEWS||[]).filter(a=>a.lv===lv).map(a=>a.id)];
+const DAYN=['일','월','화','수','목','금','토'];
+const dlabel=d=>{const t=new Date(d+'T00:00:00');return `${t.getMonth()+1}월 ${t.getDate()}일 (${DAYN[t.getDay()]})`};
 const E=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const R=s=>window.ruby?window.ruby(s):E(s);
 const plain=s=>String(s).replace(/\{[^}]*\}/g,'').replace(/[⟪⟫​]/g,'');
@@ -15,15 +23,18 @@ return `<div class="ns"><p class="jp${furi?'':' nofuri'}">${body}</p><div class=
 <div class="nst" id="nst${k}"${openAll?'':' hidden'}><p>${E(s.ko)}</p>${(s.g||[]).map(g=>`<p class="ng"><b class="jp">${E(g[0])}</b> ${E(g[1])}</p>`).join('')}</div></div>`}
 function list(){
 const cl=window.getLV?getLV():'N4';const lv=U.pick||(NL.includes(cl)?cl:'N4');
-const arts=NEWS.filter(a=>a.lv===lv);
+const arts=NEWS.filter(a=>a.lv===lv);const days=MAN().map(m=>({d:m.d,a:m.a.filter(x=>x.lv===lv)})).filter(m=>m.a.length);
+const item=a=>`<button class="nitem" data-nopen="${a.id}"><span class="ncat">${E(a.cat)}</span><span class="jp nti">${plain(a.t)}</span><span class="nko">${E(a.tk)}${U.done[a.id]?' · ✓ 읽음':''}</span></button>`;
 app.innerHTML=`<h1>기사 읽기</h1><p class="lead">뉴스 형식으로 새로 쓴 글이에요. 밑줄 친 단어를 누르면 뜻이 나오고, 문장마다 "해석"을 누르면 번역과 문법 설명을 볼 수 있어요. 다 읽고 나면 실제 일본 뉴스 사이트로 이어서 읽어 보세요.</p>
 <div class="chips">${NL.map(l=>`<button class="chip${l===lv?' on':''}" data-nlv="${l}">${l}${l==='N4'?' (N5 학습자도)':''}</button>`).join('')}</div>
-<div class="nlist">${arts.map(a=>`<button class="nitem" data-nopen="${a.id}"><span class="ncat">${E(a.cat)}</span><span class="jp nti">${plain(a.t)}</span><span class="nko">${E(a.tk)}${U.done[a.id]?' · ✓ 읽음':''}</span></button>`).join('')}</div>
+${days.length?days.slice(0,U.more?60:7).map((m,i)=>`<h2>${i===0?'최신 기사 · ':''}${dlabel(m.d)}</h2><div class="nlist">${m.a.map(item).join('')}</div>`).join('')+(days.length>7&&!U.more?'<p><button class="btn ghost" data-nmore="1">지난 기사 더 보기</button></p>':''):''}
+<h2>기본 기사</h2><div class="nlist">${arts.map(item).join('')}</div>
 <div class="box" style="margin-top:16px"><b>실제 뉴스로 읽기</b>여기서 연습한 뒤에는 <a href="https://www3.nhk.or.jp/news/easy/" target="_blank" rel="noopener">NHK NEWS WEB EASY</a>(후리가나가 달린 쉬운 뉴스)를 매일 한 편씩 읽어 보세요. 모르는 단어는 <a href="#reader">붙여넣기 읽기 도우미</a>로 확인할 수 있어요.</div>`}
 function view(id){
-const a=NEWS.find(x=>x.id===id);if(!a){cur=null;return list()}cur=a;ans={};
+let a=BYID[id];if(!a){const d=dayOf(id);if(!d){cur=null;return list()}app.innerHTML='<p class="lead">기사를 불러오는 중…</p>';loadDay(d).then(()=>{if(BYID[id])view(id);else list()}).catch(()=>{app.innerHTML='<p class="lead">기사를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</p>'});return}
+cur=a;ans={};
 app.innerHTML=`<p><button class="btn ghost" data-nback="1">← 기사 목록</button></p>
-<div class="sub">${a.lv} · ${E(a.cat)}</div><h1 class="jp${furi?'':' nofuri'}" style="line-height:1.7">${R(a.t)}</h1><p class="lead">${E(a.tk)}</p>
+<div class="sub">${a.lv} · ${E(a.cat)}${a.date?' · '+dlabel(a.date):''}</div><h1 class="jp${furi?'':' nofuri'}" style="line-height:1.7">${R(a.t)}</h1><p class="lead">${E(a.tk)}</p>
 <div class="row" style="margin:0 0 12px"><button class="btn ghost" data-nfuri="1">${furi?'후리가나 끄기':'후리가나 켜기'}</button><button class="btn ghost" data-nall="1">${openAll?'해석 모두 닫기':'해석 모두 보기'}</button><button class="btn ghost" data-nplay="1">전체 듣기</button></div><div class="note" id="snd"></div>
 <article class="passage nart">${a.sents.map((s,k)=>sentHtml(a,s,k)).join('')}</article>
 <h2>이 기사의 단어</h2><div class="nwl">${Object.entries(a.words).map(([w,[r,m]])=>`<button class="nwi" data-nw="${E(w)}"><span class="jp">${E(w)}</span><span class="sub">${E(r)}</span><span>${E(m)}</span></button>`).join('')}</div>
@@ -51,7 +62,8 @@ if(d.nq!==undefined){const k=+d.nq;if(ans[k]!==undefined)return;const j=+d.nj;an
 t.parentElement.querySelectorAll('button').forEach(b=>{const bj=+b.dataset.nj;if(bj===q.a)b.classList.add('right');else if(b===t)b.classList.add('wrong')});
 document.getElementById('nfb'+k).innerHTML=`<div class="box${j===q.a?'':' tip'}"><b>${j===q.a?'정답!':'아쉬워요'}</b>${E(q.why||'')}</div>`;
 if(Object.keys(ans).length===cur.qs.length){U.done[cur.id]=1;save(U)}return}
-if(d.nnext){const arts=NEWS.filter(a=>a.lv===cur.lv);const i=arts.findIndex(a=>a.id===cur.id);location.hash='news/'+arts[(i+1)%arts.length].id;return}
+if(d.nnext){const o=order(cur.lv);const i=o.indexOf(cur.id);location.hash='news/'+o[(i+1)%o.length];return}
+if(d.nmore){U.more=1;list();return}
 });
 if((location.hash||'').startsWith('#news'))newsPage();
 })();
