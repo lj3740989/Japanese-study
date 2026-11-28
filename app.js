@@ -172,7 +172,7 @@ const ruby=s=>esc(s).replace(RB,'<ruby>$1<rt>$2</rt></ruby>').replace(/\n/g,'<br
 const plain=s=>s.replace(RB,'$2');
 const noR=s=>String(s).replace(/\{[^}]+\}/g,'');
 let playTok=0;
-function playSeq(list){try{if(!synth)throw 0;synth.cancel();const tok=++playTok;let i=0;const next=()=>{if(tok!==playTok||i>=list.length)return;const[v,t]=list[i++];const u=new SpeechSynthesisUtterance(plain(t).replace(/\s/g,''));u.lang='ja-JP';u.rate=.85;u.pitch=v==='M'?.75:v==='F'?1.35:1;if(voices.length>1&&v==='M')u.voice=voices[1];else if(voices[0])u.voice=voices[0];u.onend=()=>setTimeout(next,450);u.onerror=()=>setTimeout(next,450);synth.speak(u)};next()}catch(e){const n=document.getElementById('snd');if(n)n.textContent='이 기기에서는 음성 재생이 지원되지 않아요.'}}
+function playSeq(list){try{if(!synth)throw 0;synth.cancel();const tok=++playTok;let i=0;const next=()=>{if(tok!==playTok||i>=list.length)return;const[v,t]=list[i++];const u=new SpeechSynthesisUtterance(plain(t).replace(/\s/g,''));u.lang='ja-JP';u.rate=.85;u.pitch={M:.75,M2:.95,F:1.35,F2:1.15}[v]||1;if(voices.length>1&&(v==='M'||v==='M2'))u.voice=voices[1];else if(voices[0])u.voice=voices[0];u.onend=()=>setTimeout(next,450);u.onerror=()=>setTimeout(next,450);synth.speak(u)};next()}catch(e){const n=document.getElementById('snd');if(n)n.textContent='이 기기에서는 음성 재생이 지원되지 않아요.'}}
 const pdone=(p,n)=>({d:Array.from({length:n},(_,i)=>st[p+':'+i]&&st[p+':'+i].done).filter(Boolean).length,t:n});
 const markDone=(p,i)=>{st[p+':'+i]={done:1};save()};
 const PA={};
@@ -197,7 +197,7 @@ app.innerHTML=`<h1>청해</h1><div class="box" style="margin:0 0 14px"><b>진짜
 <div class="card q listen-card"><div><button class="btn" data-play="l">▶ 문제 듣기</button><p class="sub" style="margin:12px 0 0">질문: <span class="jp">${ruby(L.sit.split('。').slice(1).join('。')||L.sit)}</span></p></div></div>
 <div class="note" id="snd"></div>
 <div class="qblock">${optBtns('l',L.o,L.a)}</div>
-<details class="g" id="script"><summary><span>대본과 해석 보기</span><span></span></summary><div class="gb"><p class="jp">${ruby(L.sit)}</p>${L.lines.map(([v,t])=>`<div class="ex"><span class="jp">${v==='M'?'男':'女'}：${ruby(t)}</span><button class="say" data-sayseq="${u.i}">듣기</button><span class="rd"></span><span></span></div>`).join('')}<p>${esc(L.ko)}</p></div></details>
+<details class="g" id="script"><summary><span>대본과 해석 보기</span><span></span></summary><div class="gb"><p class="jp">${ruby(L.sit)}</p>${L.lines.map(([v,t])=>`<div class="ex"><span class="jp">${({M:'男',F:'女',M2:'男2',F2:'女2'}[v]||'')}：${ruby(t)}</span><button class="say" data-sayseq="${u.i}">듣기</button><span class="rd"></span><span></span></div>`).join('')}<p>${esc(L.ko)}</p></div></details>
 <div class="row"><button class="btn ghost" data-play="ls">천천히 대화만 다시 듣기</button><button class="btn" data-li="${(u.i+1)%LD.length}">다음 문제</button></div>`;
 PA.l=[L];
 }
@@ -223,9 +223,10 @@ const one=q=>[q];
 const TYPES=[
 {k:'kanjiyomi',sec:'문자·어휘',jp:'漢字読み',ko:'한자 읽기',d:'문장 속 밑줄 친 한자 단어를 어떻게 읽는지 골라요. 장음(う), 탁음(゛), 작은 っ로 헷갈리게 만든 보기를 조심하세요.',groups:()=>[...D().KYOMI.map(x=>one({q:esc(x.s).replace(/【(.*?)】/g,'<u>$1</u>')+'<br><span class="sub">밑줄 단어는 어떻게 읽나요?</span>',...mix(x.o,0),why:x.why,raw:1})),...vocabQs('read').slice(0,15).map(one)]},
 {k:'hyoki',sec:'문자·어휘',jp:'表記',ko:'표기',d:'문장 속 밑줄 친 히라가나 단어를 한자로 어떻게 쓰는지 골라요. 모양이 비슷한 한자를 조심하세요.',groups:()=>[...D().HYOKI.map(x=>{const k=/【(.*?)】/.exec(x.s)[1];return one({q:esc(x.s).replace(/【(.*?)】/g,'<u>$1</u>')+'<br><span class="sub">밑줄 단어는 한자로 어떻게 쓰나요?</span>',...mix(x.o,0),why:`${k} = ${x.o[0]}`,raw:1})}),...vocabQs('write').slice(0,15).map(one)]},
+{k:'gokei',sec:'문자·어휘',jp:'語形成',ko:'단어 만들기',d:'앞뒤에 붙는 말(접두어·접미어)이나 복합어를 만드는 말을 골라요. N2에서만 나와요.',groups:()=>(D().GOKEI||[]).map(x=>one({q:ruby(x.s),...mix(x.o,x.a),why:x.why}))},
 {k:'bunmyaku',sec:'문자·어휘',jp:'文脈規定',ko:'문맥 규정',d:'문장의 （ ）에 뜻이 맞는 단어를 골라요.',groups:()=>D().BUNMYAKU.map(x=>one({q:ruby(x.s),...mix(x.o,x.a),why:x.why}))},
 {k:'iikae',sec:'문자·어휘',jp:'言い換え類義',ko:'바꿔 말하기',d:'밑줄 부분과 뜻이 가장 가까운 문장을 골라요.',groups:()=>D().IIKAE.map(x=>one({q:ruby(x.s).replace(/【(.*?)】/g,'<u>$1</u>'),...mix(x.o,x.a),why:x.why}))},
-{k:'yoho',sec:'문자·어휘',jp:'用法',ko:'용법',d:'제시된 단어가 가장 바르게 쓰인 문장을 골라요. N4부터 나오는 유형이에요.',only:'yoho',groups:()=>D().YOHO.map(x=>one({q:`<span class="jp qbig">${esc(x.w)}</span><br>この ことばの 使い方として いちばん いい ものを えらんで ください。`,...mix(x.o,x.a??0),why:x.why}))},
+{k:'yoho',sec:'문자·어휘',jp:'用法',ko:'용법',d:'제시된 단어가 가장 바르게 쓰인 문장을 골라요. N4부터 나오는 유형이에요.',only:'yoho',groups:()=>D().YOHO.map(x=>one({q:`<span class="jp qbig">${ruby(x.w)}</span><br>この ことばの 使い方として いちばん いい ものを えらんで ください。`,...mix(x.o,x.a??0),why:x.why}))},
 {k:'keishiki',sec:'문법',jp:'文法形式の判断',ko:'문법 형식 판단',d:'（ ）에 들어갈 조사나 문형을 골라요.',groups:()=>D().GQ.map(x=>one({q:ruby(x.s),...mix(x.o,x.a),why:x.why}))},
 {k:'narabe',sec:'문법',jp:'文の組み立て',ko:'문장 만들기',d:'단어 4개를 바르게 늘어놓았을 때 ★에 들어갈 것을 골라요. 먼저 문장 전체를 완성해 보는 게 요령이에요.',groups:()=>D().NARABE.map(x=>{const m=mix(x.p,x.star);return one({q:`${ruby(x.b)} ${x.p.map((_,i)=>i===x.star?'<span class="blank star">★</span>':'<span class="blank"></span>').join(' ')} ${ruby(x.e)}`,...m,why:`바른 문장: ${noR(x.b)} ${x.p.map(noR).join(' ')} ${noR(x.e)} (${x.ko})`})})},
 {k:'bunsho',sec:'문법',jp:'文章の文法',ko:'글의 문법',d:'글의 흐름에 맞게 （1）～（3）에 들어갈 말을 골라요.',groups:()=>D().BUNSHO.map(P=>P.qs.map((x,n)=>({passage:P.text,trans:P.ko,q:`（${n+1}）に 何を 入れますか。`,...mix(x.o,x.a),why:x.why})))},
@@ -233,12 +234,15 @@ const TYPES=[
 {k:'chubun',sec:'독해',jp:'内容理解（中文）',ko:'중간 길이 글 이해',d:'250자 정도의 글을 읽고 답해요.',groups:()=>D().CHUBUN.map(P=>P.qs.map(x=>({passage:P.text,trans:P.ko,q:ruby(x.q),...mix(x.o,x.a),why:x.why})))},
 {k:'joho',sec:'독해',jp:'情報検索',ko:'정보 검색',d:'안내문이나 표에서 필요한 정보를 찾아요.',groups:()=>D().JOHO.map(P=>P.qs.map(x=>({notice:P.notice,trans:P.ko,q:ruby(x.q),...mix(x.o,x.a),why:x.why})))},
 {k:'chobun',sec:'독해',jp:'内容理解（長文）',ko:'긴 글 이해',d:'550자 정도의 긴 글(해설, 수필, 편지)을 읽고 글쓴이의 생각과 흐름을 파악해요. N3부터 나와요.',groups:()=>(D().CHOBUN||[]).map(P=>P.qs.map(x=>({passage:P.text,trans:P.ko,q:ruby(x.q),...mix(x.o,x.a),why:x.why})))},
+{k:'togo',sec:'독해',jp:'統合理解',ko:'통합 이해',d:'같은 주제에 대한 글 두 개(A, B)를 읽고 비교해요. 두 글이 같은 점과 다른 점을 찾는 게 핵심이에요. N2부터 나와요.',groups:()=>(D().TOGO||[]).map(P=>P.qs.map(x=>({passage:P.text,trans:P.ko,q:ruby(x.q),...mix(x.o,x.a),why:x.why})))},
+{k:'shucho',sec:'독해',jp:'主張理解（長文）',ko:'주장 이해',d:'900자 정도의 평론을 읽고 글쓴이가 가장 말하고 싶은 주장을 파악해요. 마지막 단락과 ～べきだ·～のではないか를 주의해서 보세요. N2부터 나와요.',groups:()=>(D().SHUCHO||[]).map(P=>P.qs.map(x=>({passage:P.text,trans:P.ko,q:ruby(x.q),...mix(x.o,x.a),why:x.why})))},
 {k:'kadai',sec:'청해',jp:'課題理解・ポイント理解',ko:'과제·포인트 이해',d:'상황 설명과 대화를 듣고 질문에 답해요. 질문을 먼저 듣고 무엇을 들어야 할지 정하는 게 요령이에요.',groups:()=>D().LISTEN.map(L=>{const m=mix(L.o,L.a);return one({audio:[['N',L.sit],...L.lines,['N',L.sit.split('。').slice(1).join('。')]],q:'▶ 듣고 알맞은 답을 고르세요.',...m,why:L.why,trans:L.ko,script:[['N',L.sit],...L.lines]})})},
 {k:'gaiyo',sec:'청해',jp:'概要理解',ko:'개요 이해',d:'질문 없이 이야기를 먼저 들어요. 끝까지 듣고 말하는 사람의 생각이나 주제를 고르세요. 보기도 소리로만 나와요. N3부터 나와요.',groups:()=>(D().GAIYO||[]).map(L=>{const m=mix(L.o,L.a);return one({audio:[['N',L.sit],...L.lines,['N',L.q],...m.o.map((o,i)=>['N',(i+1)+'。'+o])],q:'▶ 끝까지 듣고 알맞은 답을 고르세요.',...m,why:L.why,trans:L.ko,hide:1,script:[['N',L.sit],...L.lines,['N',L.q]]})})},
+{k:'togol',sec:'청해',jp:'統合理解',ko:'통합 이해(청해)',d:'여러 사람의 긴 대화를 듣고 정보를 비교해서 답해요. 메모하면서 들으세요. N2부터 나와요.',groups:()=>(D().TOGOL||[]).map(L=>{const m=mix(L.o,L.a);return one({audio:[['N',L.sit],...L.lines,['N',L.q]],q:'▶ 듣고 알맞은 답을 고르세요.',...m,why:L.why,trans:L.ko,script:[['N',L.sit],...L.lines,['N',L.q]]})})},
 {k:'hatsuwa',sec:'청해',jp:'発話表現',ko:'발화 표현',d:'상황 설명을 듣고 알맞은 말을 골라요. 실제 시험처럼 보기도 소리로만 나와요.',groups:()=>D().HATSUWA.map(x=>{const m=mix(x.o,x.a);return one({audio:[['N',x.s],...m.o.map((o,i)=>['N',(i+1)+'。'+o])],q:`${ruby(x.s)}<br><span class="sub">${esc(x.ko)}</span>`,...m,why:x.why,hide:1})})},
 {k:'sokuji',sec:'청해',jp:'即時応答',ko:'즉시 응답',d:'짧은 말을 듣고 알맞은 대답을 골라요. 보기도 소리로만 나와요.',groups:()=>D().SOKUJI.map(x=>{const m=mix(x.o,x.a);return one({audio:[[x.v,x.s],...m.o.map((o,i)=>[x.v==='M'?'F':'M',(i+1)+'。'+o])],q:'▶ 듣고 알맞은 대답을 고르세요.',...m,why:x.why,hide:1,script:[[x.v,x.s]]})})}
 ];
-const TIPS={N4:'① 한 문장에 조사(に·で·を·から)가 여러 개 나올 때 ② 날짜 표현(おととい·あさって·再来週) ③ 동작 연결(～てから·～たあとで·～ながら·～あいだに) ④ 비슷한 접속(から·ので·のに·ても)은 앞뒤 논리로 고르기 ⑤ 문법 문제처럼 보여도 빈칸 옆 단어를 몰라서 틀리는 경우. 풀 때는 보기보다 문장을 먼저 끝까지 읽고, 단서가 되는 말(ので=이유, 前に=전, あとで=후, ために=목적)을 찾으세요.',N3:'① 뜻이 비슷한 문형 구별(おかげで/せいで, はずがない/わけがない/わけではない, うちに/あいだに) ② 앞에 오는 형태(사전형·た형·명사の)로 정답을 좁히기 ③ 의성어·의태어와 부사(すっかり·うっかり·せっかく) ④ 독해는 필자의 의견이 나오는 ～のではないか·～べきだ를 찾기 ⑤ 개요 이해는 질문이 마지막에 나오니 메모하며 전체 흐름을 듣기.'};
+const TIPS={N2:'① 문법은 딱딱한 글말 표현(～にもかかわらず·～をめぐって·～に先立ち)과 비슷한 짝 구별이 핵심 ② 語形成은 前·元·非·無·未 같은 접두어와 ～性·～化·～的·～感 같은 접미어 ③ 통합 이해는 두 글의 같은 점과 다른 점을 먼저 찾기 ④ 주장 이해는 마지막 단락과 ～べきだ·～のではないか ⑤ 청해 통합 이해는 조건을 메모하면서 듣기.',N4:'① 한 문장에 조사(に·で·を·から)가 여러 개 나올 때 ② 날짜 표현(おととい·あさって·再来週) ③ 동작 연결(～てから·～たあとで·～ながら·～あいだに) ④ 비슷한 접속(から·ので·のに·ても)은 앞뒤 논리로 고르기 ⑤ 문법 문제처럼 보여도 빈칸 옆 단어를 몰라서 틀리는 경우. 풀 때는 보기보다 문장을 먼저 끝까지 읽고, 단서가 되는 말(ので=이유, 前に=전, あとで=후, ために=목적)을 찾으세요.',N3:'① 뜻이 비슷한 문형 구별(おかげで/せいで, はずがない/わけがない/わけではない, うちに/あいだに) ② 앞에 오는 형태(사전형·た형·명사の)로 정답을 좁히기 ③ 의성어·의태어와 부사(すっかり·うっかり·せっかく) ④ 독해는 필자의 의견이 나오는 ～のではないか·～べきだ를 찾기 ⑤ 개요 이해는 질문이 마지막에 나오니 메모하며 전체 흐름을 듣기.'};
 const TBY=Object.fromEntries(TYPES.map(t=>[t.k,t]));
 const SECS=['문자·어휘','문법','독해','청해'];
 function qHtml(q,st2){
@@ -249,7 +253,7 @@ ${q.audio?`<div class="row" style="margin:0 0 10px"><button class="btn" data-qpl
 <p class="qq jp${st2.furi?'':' nofuri'}">${q.q}</p>
 <div class="opts one">${q.o.map((o,j)=>`<button data-qa="${j}" class="${st2.answered?(j===q.a?'right':j===st2.pick?'wrong':''):''}">${j+1}. ${showOpt?`<span class="${q.raw?'':'jp'}">${q.raw?esc(o):ruby(o)}</span>`:'<span class="sub">(소리로 들어요)</span>'}</button>`).join('')}</div><div class="note" id="snd"></div>`;
 }
-function fbHtml(q,ok){return `<div class="box${ok?'':' tip'}"><b>${ok?'정답!':'정답은 '+(q.a+1)+'번'}</b>${esc(q.why)}${q.script?`<br><span class="jp">${q.script.map(([v,t])=>(v==='M'?'男：':v==='F'?'女：':'')+ruby(t)).join('<br>')}</span>`:''}${q.trans?`<details><summary>해석 보기</summary>${esc(q.trans)}</details>`:''}</div>`}
+function fbHtml(q,ok){return `<div class="box${ok?'':' tip'}"><b>${ok?'정답!':'정답은 '+(q.a+1)+'번'}</b>${esc(q.why)}${q.script?`<br><span class="jp">${q.script.map(([v,t])=>({M:'男：',F:'女：',M2:'男2：',F2:'女2：'}[v]||'')+ruby(t)).join('<br>')}</span>`:''}${q.trans?`<details><summary>해석 보기</summary>${esc(q.trans)}</details>`:''}</div>`}
 // ---------- 유형별 연습 ----------
 let DR=null;
 function types(){
@@ -274,9 +278,9 @@ const MOCK_PLAN=[['kanjiyomi',4],['hyoki',3],['bunmyaku',4],['iikae',2],['yoho',
 const FULL_PLAN={N5:[['kanjiyomi',7],['hyoki',5],['bunmyaku',6],['iikae',3],['keishiki',10],['narabe',4],['bunsho',1],['tanbun',1],['chubun',1],['joho',1],['kadai',13],['hatsuwa',5],['sokuji',6]],
 N4:[['kanjiyomi',7],['hyoki',5],['bunmyaku',8],['iikae',4],['yoho',4],['keishiki',14],['narabe',4],['bunsho',1],['tanbun',4],['chubun',1],['joho',1],['kadai',15],['hatsuwa',5],['sokuji',8]],
 N3:[['kanjiyomi',8],['hyoki',6],['bunmyaku',11],['iikae',5],['yoho',5],['keishiki',13],['narabe',5],['bunsho',1],['tanbun',4],['chubun',2],['chobun',1],['joho',1],['kadai',12],['gaiyo',3],['hatsuwa',4],['sokuji',9]],
-N2:[['kanjiyomi',5],['hyoki',5],['bunmyaku',7],['iikae',5],['yoho',5],['keishiki',12],['narabe',5],['bunsho',1],['tanbun',5],['chubun',3],['chobun',1],['joho',1],['kadai',10],['gaiyo',5],['hatsuwa',0],['sokuji',12]]};
+N2:[['kanjiyomi',5],['hyoki',5],['gokei',5],['bunmyaku',7],['iikae',5],['yoho',5],['keishiki',12],['narabe',5],['bunsho',1],['tanbun',5],['chubun',3],['togo',1],['shucho',1],['joho',1],['kadai',11],['gaiyo',5],['sokuji',12],['togol',4]]};
 const FULL_MIN={N5:90,N4:115,N3:140,N2:155};
-const MOCK_EXTRA={N3:[['chobun',1],['gaiyo',2]],N2:[['chobun',1],['gaiyo',2]]};
+const MOCK_EXTRA={N3:[['chobun',1],['gaiyo',2]],N2:[['gokei',3],['togo',1],['shucho',1],['gaiyo',2],['togol',2]]};
 function buildMock(full){const plan=full?FULL_PLAN[LV]:[...MOCK_PLAN,...(MOCK_EXTRA[LV]||[])];return {qs:plan.flatMap(([k,n])=>shuffle(TBY[k].groups()).slice(0,n).flat().map(q=>({...q,sec:TBY[k].sec,tk:k}))),i:0,ans:[],furi:!full,full:!!full,t0:Date.now()}}
 function mock(){
 if(!MK){app.innerHTML=`<h1>${LV} 실전 모의고사</h1>
