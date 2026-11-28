@@ -149,7 +149,10 @@ function review(){
 const w=weakList();
 app.innerHTML=`<h1>약한 것 복습</h1><p class="lead">퀴즈에서 틀렸거나 아직 불안한 것만 모았어요. 모든 단계에서 섞여 나와요.</p>
 ${w.length?`<div class="row" style="margin-bottom:16px"><button class="btn" id="rv">복습 시작 (${w.length}개)</button></div><div class="grid">${w.slice(0,60).map(([m,id])=>{const x=MODS[m].by[id];return`<div class="vc"><span class="jp">${esc(x.jp)}</span><span class="r">${esc(MODS[m].name)}</span><span class="m">${esc(x.ko)}</span></div>`}).join('')}</div>`:`<div class="empty">아직 복습할 게 없어요. 퀴즈를 풀다 틀린 것이 여기에 모여요.</div>`}
-<h2>기록</h2><div class="row"><button class="btn ghost" id="reset">학습 기록 전부 지우기</button></div><div id="rsmsg" class="note"></div>`;
+<h2>다른 기기로 기록 옮기기</h2><p class="lead">진도는 지금 쓰는 기기의 브라우저에만 저장돼요. 폰과 컴퓨터를 같이 쓰면, 한쪽에서 코드를 복사해서 다른 쪽에 붙여 넣으세요.</p>
+<div class="row"><button class="btn" id="exp">기록 코드 만들기</button><button class="btn ghost" id="impshow">기록 코드 붙여 넣기</button></div>
+<div id="xbox"></div>
+<h2>기록 지우기</h2><div class="row"><button class="btn ghost" id="reset">학습 기록 전부 지우기</button></div><div id="rsmsg" class="note"></div>`;
 }
 
 // ---------- 후리가나·연속 음성 ----------
@@ -206,8 +209,8 @@ return shuffle([...vk]).slice(0,40).map(x=>kind==='read'?{q:`<span class="jp qbi
 }
 const one=q=>[q];
 const TYPES=[
-{k:'kanjiyomi',sec:'문자·어휘',jp:'漢字読み',ko:'한자 읽기',d:'한자로 쓴 단어를 히라가나로 어떻게 읽는지 골라요.',groups:()=>vocabQs('read').map(one)},
-{k:'hyoki',sec:'문자·어휘',jp:'表記',ko:'표기',d:'히라가나로 쓴 단어를 한자로 어떻게 쓰는지 골라요.',groups:()=>vocabQs('write').map(one)},
+{k:'kanjiyomi',sec:'문자·어휘',jp:'漢字読み',ko:'한자 읽기',d:'문장 속 밑줄 친 한자 단어를 어떻게 읽는지 골라요. 장음(う), 탁음(゛), 작은 っ로 헷갈리게 만든 보기를 조심하세요.',groups:()=>[...KYOMI.map(x=>one({q:esc(x.s).replace(/【(.*?)】/g,'<u>$1</u>')+'<br><span class="sub">밑줄 단어는 어떻게 읽나요?</span>',...mix(x.o,0),why:x.why,raw:1})),...vocabQs('read').slice(0,15).map(one)]},
+{k:'hyoki',sec:'문자·어휘',jp:'表記',ko:'표기',d:'문장 속 밑줄 친 히라가나 단어를 한자로 어떻게 쓰는지 골라요. 모양이 비슷한 한자를 조심하세요.',groups:()=>[...HYOKI.map(x=>{const k=/【(.*?)】/.exec(x.s)[1];return one({q:esc(x.s).replace(/【(.*?)】/g,'<u>$1</u>')+'<br><span class="sub">밑줄 단어는 한자로 어떻게 쓰나요?</span>',...mix(x.o,0),why:`${k} = ${x.o[0]}`,raw:1})}),...vocabQs('write').slice(0,15).map(one)]},
 {k:'bunmyaku',sec:'문자·어휘',jp:'文脈規定',ko:'문맥 규정',d:'문장의 （ ）에 뜻이 맞는 단어를 골라요.',groups:()=>BUNMYAKU.map(x=>one({q:ruby(x.s),...mix(x.o,x.a),why:x.why}))},
 {k:'iikae',sec:'문자·어휘',jp:'言い換え類義',ko:'바꿔 말하기',d:'밑줄 부분과 뜻이 가장 가까운 문장을 골라요.',groups:()=>IIKAE.map(x=>one({q:ruby(x.s).replace(/【(.*?)】/g,'<u>$1</u>'),...mix(x.o,x.a),why:x.why}))},
 {k:'keishiki',sec:'문법',jp:'文法形式の判断',ko:'문법 형식 판단',d:'（ ）에 들어갈 조사나 문형을 골라요.',groups:()=>GQ.map(x=>one({q:ruby(x.s),...mix(x.o,x.a),why:x.why}))},
@@ -340,6 +343,12 @@ if(d.gg!==undefined){ui.grammar.g=+d.gg;saveUi();grammar();return}
 if(d.mode){Q.mode=d.mode;quiz();return}
 if(t.id==='nx'){quiz();return}
 if(t.id==='rv'){startQuiz(null,weakList(),'약한 것 복습','review');return}
+if(t.id==='exp'){let r={};try{r=JSON.parse(localStorage.getItem('kaidan-res')||'{}')}catch(e){}const code='KAIDAN1:'+btoa(unescape(encodeURIComponent(JSON.stringify({st,ui,r}))));$('#xbox').innerHTML=`<textarea class="code" readonly id="xcode">${esc(code)}</textarea><div class="row"><button class="btn" id="xcopy">복사하기</button></div><p class="note" id="xmsg">이 코드를 다른 기기의 "기록 코드 붙여 넣기"에 넣으세요. 메모 앱이나 나에게 보내는 메시지로 옮기면 편해요.</p>`;return}
+if(t.id==='xcopy'){const ta=$('#xcode');ta.select();const ok=()=>$('#xmsg').textContent='복사했어요.';try{navigator.clipboard.writeText(ta.value).then(ok,()=>{try{document.execCommand('copy');ok()}catch(e){$('#xmsg').textContent='자동 복사가 안 돼요. 코드를 길게 눌러 직접 복사해 주세요.'}})}catch(e){try{document.execCommand('copy');ok()}catch(e2){}}return}
+if(t.id==='impshow'){$('#xbox').innerHTML=`<textarea class="code" id="icode" placeholder="KAIDAN1:로 시작하는 코드를 붙여 넣으세요"></textarea><div class="row"><button class="btn" id="imp">이 기록으로 바꾸기</button></div><p class="note" id="imsg">지금 이 기기의 기록은 붙여 넣은 기록으로 바뀌어요.</p>`;return}
+if(t.id==='imp'){const v=($('#icode').value||'').trim();try{if(!v.startsWith('KAIDAN1:'))throw 0;const o=JSON.parse(decodeURIComponent(escape(atob(v.slice(8)))));if(!o||typeof o.st!=='object'||typeof o.ui!=='object')throw 0;
+if(!t.dataset.sure){t.dataset.sure=1;t.textContent='한 번 더 누르면 바뀌어요';return}
+st=o.st;ui=o.ui;save();saveUi();try{localStorage.setItem('kaidan-res',JSON.stringify(o.r||{}))}catch(e){}review();$('#rsmsg').textContent='기록을 가져왔어요.'}catch(e){$('#imsg').textContent='코드가 올바르지 않아요. 처음부터 끝까지 빠짐없이 붙여 넣었는지 확인해 주세요.'}return}
 if(t.id==='reset'){if(t.dataset.sure){st={};save();review();$('#rsmsg').textContent='기록을 지웠어요.'}else{t.dataset.sure=1;t.textContent='한 번 더 누르면 정말 지워요'}return}
 });
 document.addEventListener('keydown',e=>{
