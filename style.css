@@ -161,3 +161,19 @@ button.step{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer
 .wr-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:8px}
 .wr-note{font-size:13px;color:var(--sub);margin:4px 0}.wr-cr{font-size:12px;color:var(--sub);margin:4px 0 0}.wr-cr a{color:var(--sub)}
 .rtimer{font-size:14px;color:var(--sub);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:0 0 10px;display:inline-block}.rtimer.ok{color:var(--ok);border-color:var(--ok)}.rtimer.slow{color:var(--red);border-color:var(--red)}
+/* 기사 읽기 */
+.nlist{display:grid;gap:10px}
+.nitem{display:grid;gap:2px;text-align:left;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:10px;padding:12px 14px;cursor:pointer}
+.nitem .ncat{font-size:12px;color:var(--red);font-weight:700}.nitem .nti{font-size:19px}.nitem .nko{font-size:14px;color:var(--sub)}
+.nart{padding:10px 16px}
+.ns{padding:10px 0;border-bottom:1px dashed var(--line)}.ns:last-child{border-bottom:0}
+.ns>p{margin:0 0 6px;font-size:20px;line-height:2.1}
+.nsb{display:flex;gap:6px}
+.nst{background:var(--bg);border-radius:8px;padding:8px 12px;margin-top:8px;font-family:"Noto Sans KR",system-ui,sans-serif;font-size:15px}
+.nst p{margin:4px 0}.ng{color:var(--sub)}.ng b{color:var(--ink);margin-right:4px}
+.nw{font:inherit;color:inherit;background:none;border:0;border-bottom:2px solid var(--red);padding:0;cursor:pointer;line-height:inherit}
+.nwl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.nwi{display:grid;gap:2px;text-align:left;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:8px;padding:8px 10px;cursor:pointer}
+.nwi .jp{font-size:18px}
+.npop{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:10px;display:flex;justify-content:center}
+.npc{background:var(--paper);border:2px solid var(--ink);border-radius:12px;padding:12px 16px;max-width:440px;width:100%;box-shadow:0 -4px 20px rgba(0,0,0,.2)}

@@ -1,0 +1,57 @@
+// 기사 읽기: 기사 형식으로 새로 쓴 글 + 단어 뜻 + 문장 해석·문법 설명 + 확인 문제
+(function(){
+const NL=['N4','N3','N2'];
+const st=()=>{try{const u=JSON.parse(localStorage.getItem('jp_news')||'{}');return u}catch(e){return{}}};
+const save=u=>{try{localStorage.setItem('jp_news',JSON.stringify(u))}catch(e){}};
+let U=st();U.lv=U.lv||null;U.done=U.done||{};
+let cur=null,openAll=false,furi=true,ans={};
+const E=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const R=s=>window.ruby?window.ruby(s):E(s);
+const plain=s=>String(s).replace(/\{[^}]*\}/g,'').replace(/[⟪⟫​]/g,'');
+const key=s=>plain(s);
+function sentHtml(a,s,k){
+const body=R(s.jp).replace(/⟪(.*?)⟫/g,(m,inner)=>{const w=key(inner.replace(/<rt>.*?<\/rt>/g,'').replace(/<[^>]+>/g,''));return `<button class="nw" data-nw="${E(w)}">${inner}</button>`});
+return `<div class="ns"><p class="jp${furi?'':' nofuri'}">${body}</p><div class="nsb"><button class="say" data-nsay="${k}">듣기</button><button class="say" data-nt="${k}">해석</button></div>
+<div class="nst" id="nst${k}"${openAll?'':' hidden'}><p>${E(s.ko)}</p>${(s.g||[]).map(g=>`<p class="ng"><b class="jp">${E(g[0])}</b> ${E(g[1])}</p>`).join('')}</div></div>`}
+function list(){
+const cl=window.getLV?getLV():'N4';const lv=U.pick||(NL.includes(cl)?cl:'N4');
+const arts=NEWS.filter(a=>a.lv===lv);
+app.innerHTML=`<h1>기사 읽기</h1><p class="lead">뉴스 형식으로 새로 쓴 글이에요. 밑줄 친 단어를 누르면 뜻이 나오고, 문장마다 "해석"을 누르면 번역과 문법 설명을 볼 수 있어요. 다 읽고 나면 실제 일본 뉴스 사이트로 이어서 읽어 보세요.</p>
+<div class="chips">${NL.map(l=>`<button class="chip${l===lv?' on':''}" data-nlv="${l}">${l}${l==='N4'?' (N5 학습자도)':''}</button>`).join('')}</div>
+<div class="nlist">${arts.map(a=>`<button class="nitem" data-nopen="${a.id}"><span class="ncat">${E(a.cat)}</span><span class="jp nti">${plain(a.t)}</span><span class="nko">${E(a.tk)}${U.done[a.id]?' · ✓ 읽음':''}</span></button>`).join('')}</div>
+<div class="box" style="margin-top:16px"><b>실제 뉴스로 읽기</b>여기서 연습한 뒤에는 <a href="https://www3.nhk.or.jp/news/easy/" target="_blank" rel="noopener">NHK NEWS WEB EASY</a>(후리가나가 달린 쉬운 뉴스)를 매일 한 편씩 읽어 보세요. 모르는 단어는 "붙여넣기 읽기 도우미"로 확인할 수 있어요.</div>`}
+function view(id){
+const a=NEWS.find(x=>x.id===id);if(!a){cur=null;return list()}cur=a;ans={};
+app.innerHTML=`<p><button class="btn ghost" data-nback="1">← 기사 목록</button></p>
+<div class="sub">${a.lv} · ${E(a.cat)}</div><h1 class="jp${furi?'':' nofuri'}" style="line-height:1.7">${R(a.t)}</h1><p class="lead">${E(a.tk)}</p>
+<div class="row" style="margin:0 0 12px"><button class="btn ghost" data-nfuri="1">${furi?'후리가나 끄기':'후리가나 켜기'}</button><button class="btn ghost" data-nall="1">${openAll?'해석 모두 닫기':'해석 모두 보기'}</button><button class="btn ghost" data-nplay="1">전체 듣기</button></div><div class="note" id="snd"></div>
+<article class="passage nart">${a.sents.map((s,k)=>sentHtml(a,s,k)).join('')}</article>
+<h2>이 기사의 단어</h2><div class="nwl">${Object.entries(a.words).map(([w,[r,m]])=>`<button class="nwi" data-nw="${E(w)}"><span class="jp">${E(w)}</span><span class="sub">${E(r)}</span><span>${E(m)}</span></button>`).join('')}</div>
+<h2>내용 확인</h2>${a.qs.map((q,k)=>`<div class="qblock"><p class="qq jp${furi?'':' nofuri'}">문제 ${k+1}. ${R(q.q)}</p><div class="opts one">${q.o.map((o,j)=>({o,j})).sort(()=>Math.random()-.5).map(({o,j})=>`<button class="jp" data-nq="${k}" data-nj="${j}">${R(o)}</button>`).join('')}</div><div id="nfb${k}"></div></div>`).join('')}
+<h2>실제 뉴스로 더 읽기</h2><div class="box">${a.links.map(([t,u])=>`<p><a href="${E(u)}" target="_blank" rel="noopener">${E(t)} →</a></p>`).join('')}<p class="sub">위 사이트에서 비슷한 주제의 기사를 찾아 읽어 보세요. 모르는 단어는 "붙여넣기 읽기 도우미"에 붙여 넣으면 뜻을 볼 수 있어요.</p></div>
+<div class="row" style="margin-top:12px"><button class="btn" data-nnext="1">다음 기사</button></div>
+<div class="npop" id="npop" hidden></div>`;window.scrollTo(0,0)}
+function pop(w){const a=cur;const p=document.getElementById('npop');if(!a||!p)return;const v=a.words[w];if(!v){p.hidden=true;return}
+p.innerHTML=`<div class="npc"><div><span class="jp" style="font-size:24px">${E(w)}</span> <span class="sub">${E(v[0])}</span></div><div style="margin:4px 0 8px">${E(v[1])}</div><div class="row"><button class="btn ghost" data-nsayw="${E(v[0])}">발음 듣기</button><button class="btn ghost" data-nclose="1">닫기</button></div></div>`;p.hidden=false}
+window.newsPage=function(){if(typeof nav==='function')nav('news');const h=(location.hash||'').split('/');if(h[1])view(h[1]);else{cur=null;list()}};
+document.addEventListener('click',e=>{
+const t=e.target.closest('button');if(!t||!document.querySelector('#app')?.contains(t)&&!t.closest('.npop'))return;const d=t.dataset;
+if(d.nlv){U.pick=d.nlv;list();return}
+if(d.nopen){location.hash='news/'+d.nopen;return}
+if(d.nback){location.hash='news';return}
+if(d.nfuri){furi=!furi;view(cur.id);return}
+if(d.nall){openAll=!openAll;view(cur.id);return}
+if(d.nplay){window.playSeq&&playSeq(cur.sents.map(s=>['N',s.jp.replace(/[⟪⟫]/g,'')]));return}
+if(d.nsay!==undefined){window.playSeq&&playSeq([['N',cur.sents[+d.nsay].jp.replace(/[⟪⟫]/g,'')]]);return}
+if(d.nt!==undefined){const x=document.getElementById('nst'+d.nt);if(x)x.hidden=!x.hidden;return}
+if(d.nw){pop(d.nw);return}
+if(d.nsayw){window.playSeq&&playSeq([['N',d.nsayw]]);return}
+if(d.nclose){document.getElementById('npop').hidden=true;return}
+if(d.nq!==undefined){const k=+d.nq;if(ans[k]!==undefined)return;const j=+d.nj;ans[k]=j;const q=cur.qs[k];
+t.parentElement.querySelectorAll('button').forEach(b=>{const bj=+b.dataset.nj;if(bj===q.a)b.classList.add('right');else if(b===t)b.classList.add('wrong')});
+document.getElementById('nfb'+k).innerHTML=`<div class="box${j===q.a?'':' tip'}"><b>${j===q.a?'정답!':'아쉬워요'}</b>${E(q.why||'')}</div>`;
+if(Object.keys(ans).length===cur.qs.length){U.done[cur.id]=1;save(U)}return}
+if(d.nnext){const arts=NEWS.filter(a=>a.lv===cur.lv);const i=arts.findIndex(a=>a.id===cur.id);location.hash='news/'+arts[(i+1)%arts.length].id;return}
+});
+if((location.hash||'').startsWith('#news'))newsPage();
+})();
