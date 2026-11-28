@@ -19,7 +19,7 @@ const arts=NEWS.filter(a=>a.lv===lv);
 app.innerHTML=`<h1>기사 읽기</h1><p class="lead">뉴스 형식으로 새로 쓴 글이에요. 밑줄 친 단어를 누르면 뜻이 나오고, 문장마다 "해석"을 누르면 번역과 문법 설명을 볼 수 있어요. 다 읽고 나면 실제 일본 뉴스 사이트로 이어서 읽어 보세요.</p>
 <div class="chips">${NL.map(l=>`<button class="chip${l===lv?' on':''}" data-nlv="${l}">${l}${l==='N4'?' (N5 학습자도)':''}</button>`).join('')}</div>
 <div class="nlist">${arts.map(a=>`<button class="nitem" data-nopen="${a.id}"><span class="ncat">${E(a.cat)}</span><span class="jp nti">${plain(a.t)}</span><span class="nko">${E(a.tk)}${U.done[a.id]?' · ✓ 읽음':''}</span></button>`).join('')}</div>
-<div class="box" style="margin-top:16px"><b>실제 뉴스로 읽기</b>여기서 연습한 뒤에는 <a href="https://www3.nhk.or.jp/news/easy/" target="_blank" rel="noopener">NHK NEWS WEB EASY</a>(후리가나가 달린 쉬운 뉴스)를 매일 한 편씩 읽어 보세요. 모르는 단어는 "붙여넣기 읽기 도우미"로 확인할 수 있어요.</div>`}
+<div class="box" style="margin-top:16px"><b>실제 뉴스로 읽기</b>여기서 연습한 뒤에는 <a href="https://www3.nhk.or.jp/news/easy/" target="_blank" rel="noopener">NHK NEWS WEB EASY</a>(후리가나가 달린 쉬운 뉴스)를 매일 한 편씩 읽어 보세요. 모르는 단어는 <a href="#reader">붙여넣기 읽기 도우미</a>로 확인할 수 있어요.</div>`}
 function view(id){
 const a=NEWS.find(x=>x.id===id);if(!a){cur=null;return list()}cur=a;ans={};
 app.innerHTML=`<p><button class="btn ghost" data-nback="1">← 기사 목록</button></p>
@@ -28,7 +28,7 @@ app.innerHTML=`<p><button class="btn ghost" data-nback="1">← 기사 목록</bu
 <article class="passage nart">${a.sents.map((s,k)=>sentHtml(a,s,k)).join('')}</article>
 <h2>이 기사의 단어</h2><div class="nwl">${Object.entries(a.words).map(([w,[r,m]])=>`<button class="nwi" data-nw="${E(w)}"><span class="jp">${E(w)}</span><span class="sub">${E(r)}</span><span>${E(m)}</span></button>`).join('')}</div>
 <h2>내용 확인</h2>${a.qs.map((q,k)=>`<div class="qblock"><p class="qq jp${furi?'':' nofuri'}">문제 ${k+1}. ${R(q.q)}</p><div class="opts one">${q.o.map((o,j)=>({o,j})).sort(()=>Math.random()-.5).map(({o,j})=>`<button class="jp" data-nq="${k}" data-nj="${j}">${R(o)}</button>`).join('')}</div><div id="nfb${k}"></div></div>`).join('')}
-<h2>실제 뉴스로 더 읽기</h2><div class="box">${a.links.map(([t,u])=>`<p><a href="${E(u)}" target="_blank" rel="noopener">${E(t)} →</a></p>`).join('')}<p class="sub">위 사이트에서 비슷한 주제의 기사를 찾아 읽어 보세요. 모르는 단어는 "붙여넣기 읽기 도우미"에 붙여 넣으면 뜻을 볼 수 있어요.</p></div>
+<h2>실제 뉴스로 더 읽기</h2><div class="box">${a.links.map(([t,u])=>`<p><a href="${E(u)}" target="_blank" rel="noopener">${E(t)} →</a></p>`).join('')}<p class="sub">위 사이트에서 비슷한 주제의 기사를 찾아 읽어 보세요. 모르는 단어는 <a href="#reader">붙여넣기 읽기 도우미</a>에 붙여 넣으면 뜻을 볼 수 있어요.</p></div>
 <div class="row" style="margin-top:12px"><button class="btn" data-nnext="1">다음 기사</button></div>
 <div class="npop" id="npop" hidden></div>`;window.scrollTo(0,0)}
 function pop(w){const a=cur;const p=document.getElementById('npop');if(!a||!p)return;const v=a.words[w];if(!v){p.hidden=true;return}

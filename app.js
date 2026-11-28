@@ -49,7 +49,7 @@ const $=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fs=t=>{const n=[...t].length;return n<=1?150:n<=2?110:n<=3?84:n<=5?60:n<=8?44:30};
 const chips=(arr,sel,attr)=>arr.map((g,i)=>`<button class="chip${sel(i)?' on':''}" data-${attr}="${i}">${esc(g[0])}</button>`).join('');
-function nav(r){$('#lvsw').innerHTML=LEVELS.map(l=>`<button class="lvb${l===LV?' on':''}" data-lv="${l}">${l}</button>`).join('');$('#steps').innerHTML=[['home','홈'],...ORD().map(m=>[m,MODS[m].short]),['read','読 독해'],['news','新 기사 읽기'],['listen','聴 청해'],['res','♪ 듣기 자료'],['types','型 유형별 연습'],['mock','試 모의고사'],['review','복습']].map(([h,l])=>`<a href="#${h}"${r===h||(r==='quiz'&&Q.from===h)?' class="on"':''}>${l}</a>`).join('')}
+function nav(r){$('#lvsw').innerHTML=LEVELS.map(l=>`<button class="lvb${l===LV?' on':''}" data-lv="${l}">${l}</button>`).join('');$('#steps').innerHTML=[['home','홈'],...ORD().map(m=>[m,MODS[m].short]),['read','読 독해'],['news','新 기사 읽기'],['reader','✎ 붙여넣기 읽기'],['listen','聴 청해'],['res','♪ 듣기 자료'],['types','型 유형별 연습'],['mock','試 모의고사'],['review','복습']].map(([h,l])=>`<a href="#${h}"${r===h||(r==='quiz'&&Q.from===h)?' class="on"':''}>${l}</a>`).join('')}
 // ---------- 홈 ----------
 function home(){
 const next=ORD().find(m=>prog(m).p<80)||ORD()[ORD().length-1];
@@ -338,10 +338,10 @@ app.innerHTML=`<h1>듣기 자료</h1><p class="lead">이 사이트의 청해는 
 }
 // ---------- 라우터 ----------
 function route(){
-const r=(location.hash||'#home').slice(1).split('/')[0];const v=MODS[r]?r:['home','quiz','review','read','listen','mock','types','res','news'].includes(r)?r:'home';
+const r=(location.hash||'#home').slice(1).split('/')[0];const v=MODS[r]?r:['home','quiz','review','read','listen','mock','types','res','news','reader'].includes(r)?r:'home';
 if(MODS[v]){const ml=MODS[v].lv||'N5';if(ml!==LV&&LVD[ml]){LV=ml;ui.lv=LV;saveUi()}}
 nav(v);
-if(v!=='mock')MK=null;if(v!=='types')DR=null;if(v==='home')home();else if(v==='quiz')quiz();else if(v==='review')review();else if(v==='read')read();else if(v==='listen')listen();else if(v==='mock')mock();else if(v==='types')types();else if(v==='res')res();else if(v==='news'){window.newsPage?newsPage():home()}else if(MODS[v].kind==='kana')kana(v);else ({vocab,kanji,grammar})[MODS[v].kind](v);
+if(v!=='mock')MK=null;if(v!=='types')DR=null;if(v==='home')home();else if(v==='quiz')quiz();else if(v==='review')review();else if(v==='read')read();else if(v==='listen')listen();else if(v==='mock')mock();else if(v==='types')types();else if(v==='res')res();else if(v==='news'){window.newsPage?newsPage():home()}else if(v==='reader'){window.readerPage?readerPage():home()}else if(MODS[v].kind==='kana')kana(v);else ({vocab,kanji,grammar})[MODS[v].kind](v);
 }
 window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
 app.addEventListener('click',e=>{
