@@ -140,3 +140,4 @@ button.step{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer
 .vrow.on{border:2px solid var(--red)}.vrow .h3{display:block;font-weight:700}.vrow .p{display:block;color:var(--sub);font-size:13px}
 .code{width:100%;min-height:110px;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--paper);color:var(--ink);margin-top:12px;word-break:break-all}
 .bar{justify-content:space-between}.lvsw{display:flex;gap:4px;background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:3px}.lvb{border:0;background:none;min-height:36px;min-width:52px;border-radius:18px;font-weight:700;cursor:pointer;font-size:15px}.lvb.on{background:var(--red);color:#fff}
+@media(max-width:480px){.notice{font-size:17px;padding:14px 14px;line-height:1.85}}
