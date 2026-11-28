@@ -10,17 +10,26 @@ const CLICK=new Set(['名詞','動詞','形容詞','副詞','連体詞','接続�
 function loadTk(){if(TK)return Promise.resolve(TK);if(loading)return loading;
 loading=new Promise((ok,ng)=>{const go=()=>kuromoji.builder({dicPath:'vendor/kuromoji/dict/'}).build((err,t)=>{if(err){loading=null;ng(err);return}TK=t;ok(t)});
 if(window.kuromoji)go();else{const s=document.createElement('script');s.src='vendor/kuromoji/kuromoji.js';s.onload=go;s.onerror=()=>{loading=null;ng(new Error('load'))};document.head.appendChild(s)}});return loading}
-function buildDict(){if(dict)return dict;dict={w:{},r:{}};
+const EXTRA={'子ども':'아이','友だち':'친구','入り口':'입구','お願い':'부탁','一緒':'함께','多く':'많음, 대부분','気':'기운, 마음','身':'몸','市':'시(도시)','元':'원래, 근원','例':'예','最も':'가장','たち':'~들'};
+const BASIC={'なる':'되다','いう':'말하다, ~라고 하다','よる':'(~に よる) ~에 의하다, ~에 따르다','する':'하다','ある':'있다(사물)','いる':'있다(사람·동물)','くる':'오다','いく':'가다','できる':'할 수 있다, 생기다','おく':'두다, (~ておく) ~해 두다','みる':'보다, (~てみる) ~해 보다','しまう':'끝내다, (~てしまう) ~해 버리다','もらう':'받다','くれる':'(남이 나에게) 주다','あげる':'(내가 남에게) 주다','こと':'것, 일','もの':'것, 물건','ところ':'곳, 참','とき':'때','ため':'위함, 때문','よう':'모양, ~처럼','ほう':'쪽, 편','わけ':'이유, 까닭','はず':'~할 터, 당연함','つもり':'생각, 작정','まま':'~한 채','ない':'없다','いい':'좋다','よい':'좋다'};
+function buildDict(){if(dict)return dict;dict={w:{},r:{},rk:{}};
 const lv=[['N5',window.VOCAB],['N4',window.N4&&N4.VOCAB],['N3',window.N3&&N3.VOCAB],['N2',window.N2&&N2.VOCAB]];
 for(const [l,V] of lv){if(!V)continue;for(const [c,s] of V)for(const line of s.split('\n')){const [w,r,ko]=line.split('|');if(!w||!ko)continue;const k=w.replace(/[～〜]/g,'');const e={w:k,r,ko,lv:l};
-for(const x of [k,k.replace(/する$/,'')])if(x&&!dict.w[x])dict.w[x]=e;if(r&&!KJ.test(k)&&!dict.r[r])dict.r[r]=e}}
+for(const x of [k,k.replace(/する$/,'')])if(x&&!dict.w[x])dict.w[x]=e;if(r&&!KJ.test(k)&&!dict.r[r])dict.r[r]=e;if(r&&KJ.test(k)){const rr=r.split('・')[0];(dict.rk[rr]=dict.rk[rr]||[]).push(e)}}}
+for(const [w,ko] of Object.entries(BASIC))if(!dict.w[w])dict.w[w]={w,r:w,ko,lv:'N5'};
+for(const a of (window.NEWS||[]))for(const [w,[r,ko]] of Object.entries(a.words||{})){for(const x of [w,w.replace(/する$/,'')])if(!dict.w[x])dict.w[x]={w,r,ko,lv:a.lv,news:1}}
+for(const [w,ko] of Object.entries(EXTRA))if(!dict.w[w])dict.w[w]={w,r:'',ko,lv:''};
 return dict}
 function buildGram(){if(gram)return gram;gram=[];
 const G=[['N5',window.GRAMMAR],['N4',window.N4&&N4.GRAMMAR],['N3',window.N3&&N3.GRAMMAR],['N2',window.N2&&N2.GRAMMAR]];
 for(const [l,gr] of G){if(!gr)continue;for(const [c,items] of gr)for(const it of items){for(let p of it.t.split(/\s*\/\s*/)){p=p.replace(/\(.*?\)|（.*?）|<.*?>/g,'').replace(/[～〜\s]/g,'');if(p.length<2||(p.length<3&&!KJ.test(p)))continue;if(/[가-힣]/.test(p))continue;gram.push({p,t:it.t,m:it.m,lv:l})}}}
 gram.sort((a,b)=>b.p.length-a.p.length);return gram}
 function look(t){const D=buildDict();const b=t.basic_form&&t.basic_form!=='*'?t.basic_form:t.surface_form;
-return D.w[b]||D.w[t.surface_form]||(t.reading&&!KJ.test(b)?D.r[k2h(b)]:null)||null}
+let e=D.w[b]||D.w[t.surface_form]||(t.reading&&!KJ.test(b)?D.r[k2h(b)]:null);if(e)return e;
+if(t.pos==='動詞'){const P={'える':'う','ける':'く','せる':'す','てる':'つ','ねる':'ぬ','べる':'ぶ','める':'む','れる':'る','げる':'ぐ'};const m=b.match(/(える|ける|せる|てる|ねる|べる|める|れる|げる)$/);if(m){const v=D.w[b.slice(0,-2)+P[m[1]]];if(v)return{...v,w:b,ko:v.ko+' (가능형: ~할 수 있다)',pot:1}}}
+if(KJ.test(b)&&t.reading){const c=(D.rk[k2h(t.reading)]||[]).filter(x=>x.w[0]===b[0]);if(c.length)return{...c[0],w:b}}
+if(!KJ.test(b)){const c=(D.rk[k2h(b)]||[]).filter(x=>x.w.slice(-1)===b.slice(-1)||t.pos==='名詞');if(c.length){const u=[];for(const x of c)if(!u.some(y=>y.w===x.w))u.push(x);return{w:b,r:k2h(b),ko:u.slice(0,3).map(x=>x.w+' '+x.ko).join(' / '),lv:u[0].lv,multi:u.length>1}}}
+return null}
 function rubyTok(s,r){if(!KJ.test(s)||!r)return E(s);r=k2h(r);
 const segs=s.match(/[\u4e00-\u9fff々〆ヶ]+|[^\u4e00-\u9fff々〆ヶ]+/g);const re=new RegExp('^'+segs.map(x=>KJ.test(x)?'(.+?)':x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60))).join('')+'$');
 const m=re.exec(r);if(!m)return `<ruby>${E(s)}<rt>${E(r)}</rt></ruby>`;let gi=1;return segs.map(x=>KJ.test(x)?`<ruby>${E(x)}<rt>${E(m[gi++])}</rt></ruby>`:E(x)).join('')}
@@ -30,25 +39,26 @@ const gptUrl=t=>'https://chatgpt.com/?q='+encodeURIComponent(ASK(t));
 function sentences(ts){const out=[];let cur=[];for(const t of ts){cur.push(t);if(/^[。！？!?]$/.test(t.surface_form)||t.surface_form.includes('\n')){out.push(cur);cur=[]}}if(cur.length)out.push(cur);return out.filter(s=>s.some(t=>t.surface_form.trim()))}
 function render(){const app=document.getElementById('app');
 if(!tokens.length){app.querySelector('#rdout').innerHTML='';return}
-const S=sentences(tokens);const seen={},unknown={};let total=0,known=0;const lvc={N5:0,N4:0,N3:0,N2:0};
+const S=sentences(tokens);const seen={},unknown={},kata={};let total=0,known=0;const lvc={N5:0,N4:0,N3:0,N2:0};
 const html=S.map((s,si)=>{const sent=s.map(t=>t.surface_form).join('');
 const body=s.map((t,ti)=>{const surf=t.surface_form;if(surf==='\n')return'';const pos=t.pos;const rt=furi?rubyTok(surf,t.reading):E(surf);
 if(!CLICK.has(pos)||!/[\u3040-\u30ff\u4e00-\u9fff]/.test(surf))return rt;
 const e=look(t);const b=t.basic_form!=='*'?t.basic_form:surf;
-if(!seen[b]&&!['非自立','数','接尾','代名詞'].includes(t.pos_detail_1)){seen[b]=1;total++;if(e){known++;lvc[e.lv]++}else if(KJ.test(b)||pos!=='名詞')unknown[b]=k2h(t.reading||'')}
+if(!seen[b]&&!['非自立','数','接尾','代名詞','固有名詞'].includes(t.pos_detail_1)){seen[b]=1;total++;if(e){known++;if(lvc[e.lv]!==undefined)lvc[e.lv]++}else if(/^[ァ-ヶー]+$/.test(b))kata[b]=1;else unknown[b]=k2h(t.reading||'')}
 return `<button class="rw${e?' k'+e.lv:''}" data-rw="${si}:${ti}">${rt}</button>`}).join('');
 return `<div class="ns"><p class="jp">${body}</p><div class="nsb"><button class="say" data-rsay="${si}">듣기</button><a class="say" href="${claudeUrl(sent.trim())}" target="_blank" rel="noopener">Claude에게 묻기</a><a class="say" href="${gptUrl(sent.trim())}" target="_blank" rel="noopener">ChatGPT에게 묻기</a><button class="say" data-rcopy="${si}">질문 복사</button><a class="say" href="https://papago.naver.com/?sk=ja&tk=ko&st=${encodeURIComponent(sent.trim())}" target="_blank" rel="noopener">파파고</a></div></div>`}).join('');
 const plain=tokens.map(t=>t.surface_form).join('');const G=buildGram().filter(g=>plain.includes(g.p));const gs=[];const used=new Set();for(const g of G){if(used.has(g.t))continue;if(gs.some(x=>x.p.includes(g.p)))continue;used.add(g.t);gs.push(g)}
-app.querySelector('#rdout').innerHTML=`<div class="box"><b>이 글의 단어</b>내용어 ${total}개 중 사이트 단어장에 있는 단어 ${known}개 (N5 ${lvc.N5} · N4 ${lvc.N4} · N3 ${lvc.N3} · N2 ${lvc.N2}). 밑줄 색: <span class="rw kN5">N5</span> <span class="rw kN4">N4</span> <span class="rw kN3">N3</span> <span class="rw kN2">N2</span> <span class="rw">단어장에 없음</span></div>
+app.querySelector('#rdout').innerHTML=`<div class="box"><b>이 글의 단어</b>내용어 ${total}개 중 사이트 단어장·기본어로 뜻을 볼 수 있는 단어 ${known}개 (N5 ${lvc.N5} · N4 ${lvc.N4} · N3 ${lvc.N3} · N2 ${lvc.N2}). 밑줄 색: <span class="rw kN5">N5</span> <span class="rw kN4">N4</span> <span class="rw kN3">N3</span> <span class="rw kN2">N2</span> <span class="rw">단어장에 없음</span></div>
 <article class="passage nart${furi?'':' nofuri'}">${html}</article>
 ${gs.length?`<h2>이 글에 나온 문법</h2><div class="nwl">${gs.slice(0,30).map(g=>`<div class="nwi"><span class="jp">${E(g.t)}</span><span>${E(g.m)}</span><span class="sub">${g.lv}</span></div>`).join('')}</div><p class="sub">글자가 같아서 자동으로 찾은 거라 실제로는 다른 뜻일 수도 있어요.</p>`:''}
-${Object.keys(unknown).length?`<h2>단어장에 없는 단어</h2><div class="nwl">${Object.entries(unknown).slice(0,80).map(([w,r])=>`<a class="nwi" href="https://ja.dict.naver.com/#/search?query=${encodeURIComponent(w)}" target="_blank" rel="noopener"><span class="jp">${E(w)}</span><span class="sub">${E(r)}</span><span>사전에서 찾기 →</span></a>`).join('')}</div>`:''}
+${Object.keys(unknown).length?`<h2>N2 단어장 밖의 단어</h2><p class="sub">실제 기사에는 JLPT N2 범위를 넘는 단어(N1·전문 용어·고유 표현)가 꽤 나와요. 모르는 게 정상이니 사전으로 확인하세요.</p><div class="nwl">${Object.entries(unknown).slice(0,80).map(([w,r])=>`<a class="nwi" href="https://ja.dict.naver.com/#/search?query=${encodeURIComponent(w)}" target="_blank" rel="noopener"><span class="jp">${E(w)}</span><span class="sub">${E(r)}</span><span>사전에서 찾기 →</span></a>`).join('')}</div>`:''}
+${Object.keys(kata).length?`<h2>외래어 (가타카나)</h2><p class="sub">대부분 영어에서 온 말이라 소리 내어 읽어 보면 뜻을 짐작할 수 있어요: ${Object.keys(kata).map(E).join(' · ')}</p>`:''}
 <div class="npop" id="rpop" hidden></div>`;
 app.querySelector('#rdout')._S=S}
 function pop(si,ti){const out=document.getElementById('rdout');const t=out._S[si][ti];const e=look(t);const b=t.basic_form!=='*'?t.basic_form:t.surface_form;
 const p=document.getElementById('rpop');p.innerHTML=`<div class="npc"><div><span class="jp" style="font-size:24px">${E(b)}</span> <span class="sub">${E(k2h(e?e.r:(TK.tokenize(b)[0]||{}).reading||t.reading||''))}</span></div>
 <div class="sub" style="margin:2px 0">${POS[t.pos]||t.pos}${t.conjugated_form&&t.conjugated_form!=='*'?' · 활용됨 ('+E(t.surface_form)+')':''}</div>
-<div style="margin:6px 0 8px">${e?`${E(e.ko)} <span class="sub">· ${e.lv} 단어</span>`:'사이트 단어장에 없는 단어예요.'}</div>
+<div style="margin:6px 0 8px">${e?(e.multi?`히라가나로 쓰여서 이 중 하나예요: ${E(e.ko)}`:`${E(e.ko)} <span class="sub">· ${e.lv} 단어</span>`):(t.pos_detail_1==='固有名詞'?'고유명사(이름·지명·기관명)예요.':'사이트 단어장에 없는 단어예요.')}</div>
 <div class="row"><button class="btn ghost" data-rsayw="${E(b)}">발음 듣기</button><a class="btn ghost" href="https://ja.dict.naver.com/#/search?query=${encodeURIComponent(b)}" target="_blank" rel="noopener">사전</a><button class="btn ghost" data-rclose="1">닫기</button></div></div>`;p.hidden=false}
 window.readerPage=function(){if(typeof nav==='function')nav('reader');const app=document.getElementById('app');
 try{text=text||sessionStorage.getItem('jp_reader')||''}catch(e){}
