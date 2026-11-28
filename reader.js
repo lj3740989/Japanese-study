@@ -55,6 +55,12 @@ try{text=text||sessionStorage.getItem('jp_reader')||''}catch(e){}
 app.innerHTML=`<h1>붙여넣기 읽기 도우미</h1><p class="lead">읽고 싶은 일본어(뉴스, 블로그 글 등)를 복사해서 붙여 넣으세요. 후리가나를 달고, 단어를 누르면 기본형·품사·뜻을 보여 줘요. 글은 이 기기 브라우저 안에서만 처리되고 어디에도 보내지 않아요.</p>
 <textarea id="rdin" class="jp" rows="6" placeholder="例：今日は朝から雨が降っています。" style="width:100%;font-size:18px;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);box-sizing:border-box">${E(text)}</textarea>
 <div class="row" style="margin:8px 0"><button class="btn" id="rdgo">읽기</button><button class="btn ghost" id="rdfuri">${furi?'후리가나 끄기':'후리가나 켜기'}</button><button class="btn ghost" id="rdclear">지우기</button><button class="btn ghost" id="rdall">전체 듣기</button><button class="btn ghost" id="rdask">글 전체 Claude에게 묻기</button><button class="btn ghost" id="rdaskg">글 전체 ChatGPT에게 묻기</button></div>
+<details class="g" style="margin:0 0 10px"><summary><span>AI로 해석 보기 사용법 (Claude·ChatGPT)</span><span></span></summary><div class="gb">
+<p>1. 위에 글을 붙여 넣고 "읽기"를 누르세요.</p>
+<p>2. 문장 아래 "Claude에게 묻기" 또는 "ChatGPT에게 묻기"를 누르면, 쓰고 있는 AI 서비스가 새 탭으로 열리고 해석 질문이 미리 채워져 있어요. 질문은 자연스러운 번역, 직역, 주요 단어, 문법 포인트를 물어봐요.</p>
+<p>3. 질문 내용을 확인하고 보내기를 누르면 돼요. 이미 로그인되어 있으면 내 계정 그대로 쓰고, 처음이면 로그인(무료 가입 가능)부터 해야 해요.</p>
+<p>4. 질문이 비어 있는 채로 열리면 "질문 복사"를 누르고 AI 입력창에 붙여 넣으세요. 다른 AI(Gemini 등)에서도 이렇게 쓸 수 있어요.</p>
+<p class="sub">알아 두세요: 이 사이트는 여러분의 AI 계정에 접근하지 않아요. 버튼을 누르면 그 문장이 해당 AI 서비스로 넘어가요. 개인 정보가 들어 있는 글은 보내지 마세요. AI 해석도 가끔 틀릴 수 있으니 단어 뜻과 함께 확인하세요.</p></div></details>
 <div class="note" id="rdmsg">처음 한 번은 분석 사전(약 18MB)을 내려받느라 시간이 조금 걸려요. 그다음부터는 빨라요.</div>
 <div id="rdout"></div>
 <div class="box" style="margin-top:14px"><b>읽을거리 찾기</b><a href="https://www3.nhk.or.jp/news/easy/" target="_blank" rel="noopener">NHK NEWS WEB EASY</a>(쉬운 뉴스)부터 시작해서, 익숙해지면 <a href="https://www3.nhk.or.jp/news/" target="_blank" rel="noopener">NHK NEWS WEB</a>으로 넘어가 보세요.</div>
