@@ -26,6 +26,7 @@ const segs=s.match(/[\u4e00-\u9fff々〆ヶ]+|[^\u4e00-\u9fff々〆ヶ]+/g);cons
 const m=re.exec(r);if(!m)return `<ruby>${E(s)}<rt>${E(r)}</rt></ruby>`;let gi=1;return segs.map(x=>KJ.test(x)?`<ruby>${E(x)}<rt>${E(m[gi++])}</rt></ruby>`:E(x)).join('')}
 const ASK=t=>`다음 일본어를 공부하고 있어요. 한국어로 설명해 주세요.\n1) 자연스러운 번역\n2) 직역\n3) 주요 단어 (읽기·뜻)\n4) 문법 포인트 (왜 이렇게 해석되는지)\n\n${t}`;
 const claudeUrl=t=>'https://claude.ai/new?q='+encodeURIComponent(ASK(t));
+const gptUrl=t=>'https://chatgpt.com/?q='+encodeURIComponent(ASK(t));
 function sentences(ts){const out=[];let cur=[];for(const t of ts){cur.push(t);if(/^[。！？!?]$/.test(t.surface_form)||t.surface_form.includes('\n')){out.push(cur);cur=[]}}if(cur.length)out.push(cur);return out.filter(s=>s.some(t=>t.surface_form.trim()))}
 function render(){const app=document.getElementById('app');
 if(!tokens.length){app.querySelector('#rdout').innerHTML='';return}
@@ -36,7 +37,7 @@ if(!CLICK.has(pos)||!/[\u3040-\u30ff\u4e00-\u9fff]/.test(surf))return rt;
 const e=look(t);const b=t.basic_form!=='*'?t.basic_form:surf;
 if(!seen[b]&&!['非自立','数','接尾','代名詞'].includes(t.pos_detail_1)){seen[b]=1;total++;if(e){known++;lvc[e.lv]++}else if(KJ.test(b)||pos!=='名詞')unknown[b]=k2h(t.reading||'')}
 return `<button class="rw${e?' k'+e.lv:''}" data-rw="${si}:${ti}">${rt}</button>`}).join('');
-return `<div class="ns"><p class="jp">${body}</p><div class="nsb"><button class="say" data-rsay="${si}">듣기</button><a class="say" href="${claudeUrl(sent.trim())}" target="_blank" rel="noopener">Claude에게 해석 묻기</a><button class="say" data-rcopy="${si}">질문 복사</button><a class="say" href="https://papago.naver.com/?sk=ja&tk=ko&st=${encodeURIComponent(sent.trim())}" target="_blank" rel="noopener">파파고</a></div></div>`}).join('');
+return `<div class="ns"><p class="jp">${body}</p><div class="nsb"><button class="say" data-rsay="${si}">듣기</button><a class="say" href="${claudeUrl(sent.trim())}" target="_blank" rel="noopener">Claude에게 묻기</a><a class="say" href="${gptUrl(sent.trim())}" target="_blank" rel="noopener">ChatGPT에게 묻기</a><button class="say" data-rcopy="${si}">질문 복사</button><a class="say" href="https://papago.naver.com/?sk=ja&tk=ko&st=${encodeURIComponent(sent.trim())}" target="_blank" rel="noopener">파파고</a></div></div>`}).join('');
 const plain=tokens.map(t=>t.surface_form).join('');const G=buildGram().filter(g=>plain.includes(g.p));const gs=[];const used=new Set();for(const g of G){if(used.has(g.t))continue;if(gs.some(x=>x.p.includes(g.p)))continue;used.add(g.t);gs.push(g)}
 app.querySelector('#rdout').innerHTML=`<div class="box"><b>이 글의 단어</b>내용어 ${total}개 중 사이트 단어장에 있는 단어 ${known}개 (N5 ${lvc.N5} · N4 ${lvc.N4} · N3 ${lvc.N3} · N2 ${lvc.N2}). 밑줄 색: <span class="rw kN5">N5</span> <span class="rw kN4">N4</span> <span class="rw kN3">N3</span> <span class="rw kN2">N2</span> <span class="rw">단어장에 없음</span></div>
 <article class="passage nart${furi?'':' nofuri'}">${html}</article>
@@ -53,11 +54,11 @@ window.readerPage=function(){if(typeof nav==='function')nav('reader');const app=
 try{text=text||sessionStorage.getItem('jp_reader')||''}catch(e){}
 app.innerHTML=`<h1>붙여넣기 읽기 도우미</h1><p class="lead">읽고 싶은 일본어(뉴스, 블로그 글 등)를 복사해서 붙여 넣으세요. 후리가나를 달고, 단어를 누르면 기본형·품사·뜻을 보여 줘요. 글은 이 기기 브라우저 안에서만 처리되고 어디에도 보내지 않아요.</p>
 <textarea id="rdin" class="jp" rows="6" placeholder="例：今日は朝から雨が降っています。" style="width:100%;font-size:18px;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);box-sizing:border-box">${E(text)}</textarea>
-<div class="row" style="margin:8px 0"><button class="btn" id="rdgo">읽기</button><button class="btn ghost" id="rdfuri">${furi?'후리가나 끄기':'후리가나 켜기'}</button><button class="btn ghost" id="rdclear">지우기</button><button class="btn ghost" id="rdall">전체 듣기</button><button class="btn ghost" id="rdask">글 전체 Claude에게 묻기</button></div>
+<div class="row" style="margin:8px 0"><button class="btn" id="rdgo">읽기</button><button class="btn ghost" id="rdfuri">${furi?'후리가나 끄기':'후리가나 켜기'}</button><button class="btn ghost" id="rdclear">지우기</button><button class="btn ghost" id="rdall">전체 듣기</button><button class="btn ghost" id="rdask">글 전체 Claude에게 묻기</button><button class="btn ghost" id="rdaskg">글 전체 ChatGPT에게 묻기</button></div>
 <div class="note" id="rdmsg">처음 한 번은 분석 사전(약 18MB)을 내려받느라 시간이 조금 걸려요. 그다음부터는 빨라요.</div>
 <div id="rdout"></div>
 <div class="box" style="margin-top:14px"><b>읽을거리 찾기</b><a href="https://www3.nhk.or.jp/news/easy/" target="_blank" rel="noopener">NHK NEWS WEB EASY</a>(쉬운 뉴스)부터 시작해서, 익숙해지면 <a href="https://www3.nhk.or.jp/news/" target="_blank" rel="noopener">NHK NEWS WEB</a>으로 넘어가 보세요.</div>
-<p class="sub" style="margin-top:10px">형태소 분석: kuromoji.js (Apache License 2.0), mecab-ipadic. 단어 뜻은 이 사이트 단어장(N5~N2)에서 찾아요. "Claude에게 해석 묻기"를 누르면 claude.ai 새 대화에 질문이 채워진 채로 열려요(Claude 계정 필요, 내용을 확인하고 직접 보내요). 질문이 채워지지 않으면 "질문 복사"로 복사해 붙여 넣으세요. 자동 분석이라 읽기나 단어 나누기가 가끔 틀릴 수 있어요.</p>`;
+<p class="sub" style="margin-top:10px">형태소 분석: kuromoji.js (Apache License 2.0), mecab-ipadic. 단어 뜻은 이 사이트 단어장(N5~N2)에서 찾아요. "Claude에게 묻기"·"ChatGPT에게 묻기"를 누르면 새 대화에 해석 질문이 채워진 채로 열려요(각 서비스 계정 필요). 질문이 채워지지 않으면 "질문 복사"로 복사해 붙여 넣으세요. 자동 분석이라 읽기나 단어 나누기가 가끔 틀릴 수 있어요.</p>`;
 if(tokens.length)render()};
 async function run(){const ta=document.getElementById('rdin');text=ta.value;try{sessionStorage.setItem('jp_reader',text)}catch(e){}
 const msg=document.getElementById('rdmsg');if(!text.trim()){msg.textContent='먼저 일본어 글을 붙여 넣어 주세요.';return}
@@ -73,6 +74,7 @@ if(d.rw){const [a,b]=d.rw.split(':').map(Number);pop(a,b);return}
 if(d.rsay!==undefined){const S=document.getElementById('rdout')._S;window.playSeq&&playSeq([['N',S[+d.rsay].map(x=>x.surface_form).join('')]]);return}
 if(d.rsayw){window.playSeq&&playSeq([['N',d.rsayw]]);return}
 if(d.rcopy!==undefined){const S=document.getElementById('rdout')._S;const txt=ASK(S[+d.rcopy].map(x=>x.surface_form).join('').trim());(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{t.textContent='복사됨 ✓';setTimeout(()=>t.textContent='질문 복사',1500)}).catch(()=>{prompt('아래 내용을 복사해서 Claude에게 붙여 넣으세요.',txt)});return}
+if(t.id==='rdaskg'){const all=sentences(tokens).map(s=>s.map(x=>x.surface_form).join('')).join('').trim();if(all)window.open(gptUrl(all.slice(0,3000)),'_blank','noopener');return}
 if(t.id==='rdask'){const all=sentences(tokens).map(s=>s.map(x=>x.surface_form).join('')).join('').trim();if(all)window.open(claudeUrl(all.slice(0,3000)),'_blank','noopener');return}
 if(d.rclose){document.getElementById('rpop').hidden=true;return}
 });
