@@ -34,10 +34,27 @@ pip install fugashi unidic-lite --break-system-packages
 - `qs`: 내용 확인 문제 2개. 보기 4개, 정답은 항상 첫 번째. 정답이 하나뿐인지 꼭 확인해요(다른 보기도 맞을 수 있으면 바꿔요). `why`는 한국어 해설.
 - `links`: N4는 NHK NEWS WEB EASY, N3·N2는 NHK NEWS WEB EASY와 NHK NEWS WEB. 실제 기사를 참고했으면 그 주소도 넣어요.
 
+## 2-2. 실제 기사 추천 링크 (단계별 3개씩, 총 9개)
+원본은 `tools/news_src/<날짜>_links.json`에 써요. 형식은 `tools/news_src/2026-11-28_links.json` 참고.
+```
+{"date":"<날짜>","links":[{"lv":"N4","t":"기사 제목(원문 그대로)","url":"https://...","src":"출처 이름","ko":"한국어 한 줄 소개(직접 쓴 말)","tip":"후리가나 있음 · 짧은 글 같은 읽기 팁"}]}
+```
+- 추천 출처
+  - N4: MATCHA やさしい日本語 (https://matcha-jp.com/easy) 중 짧은 생활·문화 글
+  - N3: MATCHA やさしい日本語 중 설명이 긴 글, 어휘 설명 글
+  - N2: nippon.com 일본어판 (https://www.nippon.com/ja/) 기사
+  - NHK 뉴스 사이트는 지금 이용 동의 화면이 먼저 나와서 개별 기사 추천에는 쓰지 않아요.
+- 반드시 WebFetch로 페이지를 열어 실제로 있는지, 제목이 맞는지 확인하고 제목은 화면에 나온 그대로 적어요(후리가나 글자는 빼요). 열리지 않는 링크는 넣지 않아요.
+- 유료 기사, 로그인 필요 기사, 무거운 사건·사고 기사는 넣지 않아요.
+- 전에 소개한 링크는 검사에서 걸러져요. 새 링크로 바꿔요.
+- `ko`는 제목을 옮긴 정도의 짧은 소개로, 기사 내용을 길게 요약하거나 문장을 옮기지 않아요.
+
 ## 3. 검사와 생성
 ```
 python3 tools/news_build.py tools/news_src/<날짜>.json --check
 python3 tools/news_build.py tools/news_src/<날짜>.json
+python3 tools/news_build.py tools/news_src/<날짜>_links.json --check
+python3 tools/news_build.py tools/news_src/<날짜>_links.json
 ```
 - 만들어진 `data/news/<날짜>.js`에서 후리가나를 훑어봐요. 특히 숫자 읽기(一日, 一回, 二日間), 大そうじ 같은 복합어, 人(にん/じん/ひと), 方(かた/ほう).
 - 틀린 읽기는 `tools/news_build.py`의 `FIX` 목록에 추가하고 `--replace`를 붙여 다시 생성해요. (`--replace` 없이 같은 날짜로 다시 실행하면 기사가 덧붙여져요)
@@ -45,6 +62,6 @@ python3 tools/news_build.py tools/news_src/<날짜>.json
 ## 4. 올리기
 ```
 git add -A
-git commit -m "기사 추가: <날짜> (N4·N3·N2 각 3편)"
+git commit -m "기사 추가: <날짜> (N4·N3·N2 각 3편 + 추천 링크)"
 git push https://github.com/lj3740989/Japanese-study.git main
 ```

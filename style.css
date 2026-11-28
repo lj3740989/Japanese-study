@@ -182,3 +182,4 @@ button.step{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer
 .rw.kN5{border-bottom:2px solid #6aa84f}.rw.kN4{border-bottom:2px solid #3d85c6}.rw.kN3{border-bottom:2px solid #e0a63a}.rw.kN2{border-bottom:2px solid var(--red)}
 a.say{text-decoration:none;display:inline-flex;align-items:center}
 a.nwi{text-decoration:none}
+.nlink{text-decoration:none;border-style:dashed}

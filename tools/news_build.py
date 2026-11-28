@@ -6,6 +6,7 @@
   python3 tools/news_build.py 원본.json          # 검사 + data/news/<날짜>.js 생성 + manifest 갱신
   python3 tools/news_build.py 원본.json --check  # 검사만
   python3 tools/news_build.py 원본.json --replace  # 그날 파일을 덮어쓰기(다시 만들 때)
+  python3 tools/news_build.py 날짜_links.json      # 실제 기사 추천 링크 등록 ({"date":..., "links":[{lv,t,url,src,ko,tip}]})
 
 원본 JSON 형식 (기사 배열):
 [{"date":"2026-11-29","lv":"N3","cat":"생활","t":"제목(일본어)","tk":"제목(한국어)",
@@ -55,8 +56,32 @@ def check(arts):
         if len(a.get('sents',[]))<4:err.append(f'{p}: 문장이 너무 적어요(4개 이상)')
         if len(a.get('qs',[]))<2:err.append(f'{p}: 문제가 2개 이상 필요해요')
     return err
+def links_main(obj):
+    d=obj.get('date','');L=obj.get('links',[]);err=[]
+    if not re.match(r'^\d{4}-\d{2}-\d{2}$',d):err.append('date 형식 오류')
+    for i,x in enumerate(L):
+        for k in ['lv','t','url','src','ko']:
+            if not x.get(k):err.append(f'links[{i}]: {k} 없음')
+        if x.get('lv') not in ('N4','N3','N2','N1'):err.append(f'links[{i}]: lv 값 오류')
+        if not str(x.get('url','')).startswith('https://'):err.append(f'links[{i}]: url은 https://로 시작해야 해요')
+    man_p=os.path.join(ROOT,'data/news/manifest.js');man=[]
+    if os.path.exists(man_p):
+        m=re.search(r'window\.NEWS_MANIFEST=(\[.*\]);',open(man_p,encoding='utf8').read(),re.S)
+        if m:man=json.loads(m.group(1))
+    old={x['url'] for m in man if m['d']!=d for x in m.get('l',[])}
+    for x in L:
+        if x.get('url') in old:err.append(f'이미 소개한 링크: {x["url"]}')
+    if err:print('\n'.join(err));sys.exit(1)
+    if '--check' in sys.argv:print('OK 링크',len(L));return
+    e=next((m for m in man if m['d']==d),None)
+    if not e:e={'d':d,'a':[]};man.append(e)
+    e['l']=[{k:x[k] for k in ('lv','t','url','src','ko','tip') if x.get(k)} for x in L]
+    man.sort(key=lambda x:x['d'],reverse=True)
+    open(man_p,'w',encoding='utf8').write('// 매일 추가되는 기사 목록 (tools/news_build.py가 갱신)\nwindow.NEWS_MANIFEST='+json.dumps(man,ensure_ascii=False)+';\n')
+    print('완료: 링크',len(L),'개',d)
 def main():
     src=sys.argv[1];arts=json.load(open(src,encoding='utf8'))
+    if isinstance(arts,dict):return links_main(arts)
     err=check(arts)
     if err:print('\n'.join(err));sys.exit(1)
     if '--check' in sys.argv:print('OK',len(arts));return
@@ -80,8 +105,9 @@ def main():
             for q in a['qs']:q['q']=conv(q['q']);q['o']=[conv(o) for o in q['o']];q.setdefault('a',0)
         allx=old+lst
         open(fp,'w',encoding='utf8').write(f'// {d} 기사 (기사 형식으로 새로 쓴 학습용 글)\nNEWS_DAY("{d}",'+json.dumps(allx,ensure_ascii=False)+');\n')
+        keep=next((x.get('l') for x in man if x['d']==d and x.get('l')),None)
         man=[x for x in man if x['d']!=d]
-        man.append({'d':d,'a':[{'id':x['id'],'lv':x['lv'],'cat':x['cat'],'t':plain(x['t']),'tk':x['tk']} for x in allx]})
+        man.append({**({'l':keep} if keep else {}),'d':d,'a':[{'id':x['id'],'lv':x['lv'],'cat':x['cat'],'t':plain(x['t']),'tk':x['tk']} for x in allx]})
     man.sort(key=lambda x:x['d'],reverse=True)
     open(man_p,'w',encoding='utf8').write('// 매일 추가되는 기사 목록 (tools/news_build.py가 갱신)\nwindow.NEWS_MANIFEST='+json.dumps(man,ensure_ascii=False)+';\n')
     print('완료:',', '.join(f'{d} {len(v)}편' for d,v in days.items()))

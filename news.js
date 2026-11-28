@@ -23,11 +23,12 @@ return `<div class="ns"><p class="jp${furi?'':' nofuri'}">${body}</p><div class=
 <div class="nst" id="nst${k}"${openAll?'':' hidden'}><p>${E(s.ko)}</p>${(s.g||[]).map(g=>`<p class="ng"><b class="jp">${E(g[0])}</b> ${E(g[1])}</p>`).join('')}</div></div>`}
 function list(){
 const cl=window.getLV?getLV():'N4';const lv=U.pick||(NL.includes(cl)?cl:'N4');
-const arts=NEWS.filter(a=>a.lv===lv);const days=MAN().map(m=>({d:m.d,a:m.a.filter(x=>x.lv===lv)})).filter(m=>m.a.length);
+const arts=NEWS.filter(a=>a.lv===lv);const days=MAN().map(m=>({d:m.d,a:m.a.filter(x=>x.lv===lv),l:(m.l||[]).filter(x=>x.lv===lv)})).filter(m=>m.a.length||m.l.length);
+const litem=x=>`<a class="nitem nlink" href="${E(x.url)}" target="_blank" rel="noopener"><span class="ncat">실제 기사 · ${E(x.src)}</span><span class="jp nti">${E(x.t)}</span><span class="nko">${E(x.ko)}${x.tip?' · '+E(x.tip):''} ↗</span></a>`;
 const item=a=>`<button class="nitem" data-nopen="${a.id}"><span class="ncat">${E(a.cat)}</span><span class="jp nti">${plain(a.t)}</span><span class="nko">${E(a.tk)}${U.done[a.id]?' · ✓ 읽음':''}</span></button>`;
 app.innerHTML=`<h1>기사 읽기</h1><p class="lead">뉴스 형식으로 새로 쓴 글이에요. 밑줄 친 단어를 누르면 뜻이 나오고, 문장마다 "해석"을 누르면 번역과 문법 설명을 볼 수 있어요. 다 읽고 나면 실제 일본 뉴스 사이트로 이어서 읽어 보세요.</p>
 <div class="chips">${NL.map(l=>`<button class="chip${l===lv?' on':''}" data-nlv="${l}">${l}${l==='N4'?' (N5 학습자도)':''}</button>`).join('')}</div>
-${days.length?days.slice(0,U.more?60:7).map((m,i)=>`<h2>${i===0?'최신 기사 · ':''}${dlabel(m.d)}</h2><div class="nlist">${m.a.map(item).join('')}</div>`).join('')+(days.length>7&&!U.more?'<p><button class="btn ghost" data-nmore="1">지난 기사 더 보기</button></p>':''):''}
+${days.length?days.slice(0,U.more?60:7).map((m,i)=>`<h2>${i===0?'최신 기사 · ':''}${dlabel(m.d)}</h2><div class="nlist">${m.a.map(item).join('')}${m.l.length?`<p class="sub" style="margin:6px 0 0">오늘의 실제 기사 추천 (새 탭에서 열려요. 모르는 단어는 <a href="#reader">붙여넣기 읽기 도우미</a>로)</p>`+m.l.map(litem).join(''):''}</div>`).join('')+(days.length>7&&!U.more?'<p><button class="btn ghost" data-nmore="1">지난 기사 더 보기</button></p>':''):''}
 <h2>기본 기사</h2><div class="nlist">${arts.map(item).join('')}</div>
 <div class="box" style="margin-top:16px"><b>실제 뉴스로 읽기</b>여기서 연습한 뒤에는 <a href="https://www3.nhk.or.jp/news/easy/" target="_blank" rel="noopener">NHK NEWS WEB EASY</a>(후리가나가 달린 쉬운 뉴스)를 매일 한 편씩 읽어 보세요. 모르는 단어는 <a href="#reader">붙여넣기 읽기 도우미</a>로 확인할 수 있어요.</div>`}
 function view(id){
