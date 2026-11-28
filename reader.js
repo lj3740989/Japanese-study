@@ -46,7 +46,7 @@ if(!CLICK.has(pos)||!/[\u3040-\u30ff\u4e00-\u9fff]/.test(surf))return rt;
 const e=look(t);const b=t.basic_form!=='*'?t.basic_form:surf;
 if(!seen[b]&&!['非自立','数','接尾','代名詞','固有名詞'].includes(t.pos_detail_1)){seen[b]=1;total++;if(e){known++;if(lvc[e.lv]!==undefined)lvc[e.lv]++}else if(/^[ァ-ヶー]+$/.test(b))kata[b]=1;else unknown[b]=k2h(t.reading||'')}
 return `<button class="rw${e?' k'+e.lv:''}" data-rw="${si}:${ti}">${rt}</button>`}).join('');
-return `<div class="ns"><p class="jp">${body}</p><div class="nsb"><button class="say" data-rsay="${si}">듣기</button><a class="say" href="${claudeUrl(sent.trim())}" target="_blank" rel="noopener">Claude에게 묻기</a><a class="say" href="${gptUrl(sent.trim())}" target="_blank" rel="noopener">ChatGPT에게 묻기</a><button class="say" data-rcopy="${si}">질문 복사</button><a class="say" href="https://papago.naver.com/?sk=ja&tk=ko&st=${encodeURIComponent(sent.trim())}" target="_blank" rel="noopener">파파고</a></div></div>`}).join('');
+return `<div class="ns"><p class="jp">${body}</p><div class="nsb"><button class="say" data-rsay="${si}">듣기</button><a class="say" href="${claudeUrl(sent.trim())}" target="_blank" rel="noopener">Claude</a><a class="say" href="${gptUrl(sent.trim())}" target="_blank" rel="noopener">ChatGPT</a><button class="say" data-rcopy="${si}">질문 복사</button><a class="say" href="https://papago.naver.com/?sk=ja&tk=ko&st=${encodeURIComponent(sent.trim())}" target="_blank" rel="noopener">파파고</a></div></div>`}).join('');
 const plain=tokens.map(t=>t.surface_form).join('');const G=buildGram().filter(g=>plain.includes(g.p));const gs=[];const used=new Set();for(const g of G){if(used.has(g.t))continue;if(gs.some(x=>x.p.includes(g.p)))continue;used.add(g.t);gs.push(g)}
 app.querySelector('#rdout').innerHTML=`<div class="box"><b>이 글의 단어</b>내용어 ${total}개 중 사이트 단어장·기본어로 뜻을 볼 수 있는 단어 ${known}개 (N5 ${lvc.N5} · N4 ${lvc.N4} · N3 ${lvc.N3} · N2 ${lvc.N2}). 밑줄 색: <span class="rw kN5">N5</span> <span class="rw kN4">N4</span> <span class="rw kN3">N3</span> <span class="rw kN2">N2</span> <span class="rw">단어장에 없음</span></div>
 <article class="passage nart${furi?'':' nofuri'}">${html}</article>
@@ -55,9 +55,12 @@ ${Object.keys(unknown).length?`<h2>N2 단어장 밖의 단어</h2><p class="sub"
 ${Object.keys(kata).length?`<h2>외래어 (가타카나)</h2><p class="sub">대부분 영어에서 온 말이라 소리 내어 읽어 보면 뜻을 짐작할 수 있어요: ${Object.keys(kata).map(E).join(' · ')}</p>`:''}
 <div class="npop" id="rpop" hidden></div>`;
 app.querySelector('#rdout')._S=S}
-function pop(si,ti){const out=document.getElementById('rdout');const t=out._S[si][ti];const e=look(t);const b=t.basic_form!=='*'?t.basic_form:t.surface_form;
+const FORM=[[/^(ない|ぬ|ず|ん)$/,'ない형 (부정: ~하지 않다)'],[/^ます$/,'ます형 (정중: ~합니다)'],[/^(た|だ)$/,'た형 (과거: ~했다)'],[/^(て|で)$/,'て형 (~하고, ~해서)'],[/^ば$/,'ば형 (가정: ~하면)'],[/^(れる|られる)$/,'수동·가능형 (~되다, ~할 수 있다)'],[/^(せる|させる)$/,'사역형 (~하게 하다)'],[/^たい$/,'たい형 (희망: ~하고 싶다)'],[/^(う|よう)$/,'의지형 (~하자, ~하려고)'],[/^そう$/,'そう (양태: ~할 것 같다)']];
+function formInfo(S,ti){const t=S[ti];let tail='',desc=[];for(let k=ti+1;k<S.length;k++){const n=S[k];if(n.pos==='助動詞'||(n.pos==='助詞'&&/^(て|で|ば)$/.test(n.surface_form))||(n.pos==='動詞'&&n.pos_detail_1==='接尾')){tail+=n.surface_form;const f=FORM.find(([re])=>re.test(n.basic_form!=='*'?n.basic_form:n.surface_form)||re.test(n.surface_form));if(f&&!desc.includes(f[1]))desc.push(f[1])}else break}
+if(t.pos==='形容詞'&&/く$/.test(t.surface_form)&&!tail)desc.push('く형 (~하게, 부사처럼 씀)');return{text:t.surface_form+tail,desc}}
+function pop(si,ti){const out=document.getElementById('rdout');const t=out._S[si][ti];const e=look(t);const b=t.basic_form!=='*'?t.basic_form:t.surface_form;const fi=formInfo(out._S[si],ti);const changed=fi.text!==b;
 const p=document.getElementById('rpop');p.innerHTML=`<div class="npc"><div><span class="jp" style="font-size:24px">${E(b)}</span> <span class="sub">${E(k2h(e?e.r:(TK.tokenize(b)[0]||{}).reading||t.reading||''))}</span></div>
-<div class="sub" style="margin:2px 0">${POS[t.pos]||t.pos}${t.conjugated_form&&t.conjugated_form!=='*'?' · 활용됨 ('+E(t.surface_form)+')':''}</div>
+<div class="sub" style="margin:2px 0">${POS[t.pos]||t.pos}${changed?' · 사전에 실리는 기본형이에요':''}</div>${changed?`<div class="box" style="margin:6px 0;padding:8px 10px">글에서는 <span class="jp" style="font-weight:700">${E(fi.text)}</span> → 기본형 <span class="jp" style="font-weight:700">${E(b)}</span>${fi.desc.length?'<br>'+fi.desc.map(E).join(' + '):''}</div>`:''}
 <div style="margin:6px 0 8px">${e?(e.multi?`히라가나로 쓰여서 이 중 하나예요: ${E(e.ko)}`:`${E(e.ko)} <span class="sub">· ${e.lv} 단어</span>`):(t.pos_detail_1==='固有名詞'?'고유명사(이름·지명·기관명)예요.':'사이트 단어장에 없는 단어예요.')}</div>
 <div class="row"><button class="btn ghost" data-rsayw="${E(b)}">발음 듣기</button><a class="btn ghost" href="https://ja.dict.naver.com/#/search?query=${encodeURIComponent(b)}" target="_blank" rel="noopener">사전</a><button class="btn ghost" data-rclose="1">닫기</button></div></div>`;p.hidden=false}
 window.readerPage=function(){if(typeof nav==='function')nav('reader');const app=document.getElementById('app');
@@ -67,14 +70,14 @@ app.innerHTML=`<h1>붙여넣기 읽기 도우미</h1><p class="lead">읽고 싶�
 <div class="row" style="margin:8px 0"><button class="btn" id="rdgo">읽기</button><button class="btn ghost" id="rdfuri">${furi?'후리가나 끄기':'후리가나 켜기'}</button><button class="btn ghost" id="rdclear">지우기</button><button class="btn ghost" id="rdall">전체 듣기</button><button class="btn ghost" id="rdask">글 전체 Claude에게 묻기</button><button class="btn ghost" id="rdaskg">글 전체 ChatGPT에게 묻기</button></div>
 <details class="g" style="margin:0 0 10px"><summary><span>AI로 해석 보기 사용법 (Claude·ChatGPT)</span><span></span></summary><div class="gb">
 <p>1. 위에 글을 붙여 넣고 "읽기"를 누르세요.</p>
-<p>2. 문장 아래 "Claude에게 묻기" 또는 "ChatGPT에게 묻기"를 누르면, 쓰고 있는 AI 서비스가 새 탭으로 열리고 해석 질문이 미리 채워져 있어요. 질문은 자연스러운 번역, 직역, 주요 단어, 문법 포인트를 물어봐요.</p>
+<p>2. 문장 아래 "Claude" 또는 "ChatGPT" 버튼을 누르면, 쓰고 있는 AI 서비스가 새 탭으로 열리고 해석 질문이 미리 채워져 있어요. 질문은 자연스러운 번역, 직역, 주요 단어, 문법 포인트를 물어봐요.</p>
 <p>3. 질문 내용을 확인하고 보내기를 누르면 돼요. 이미 로그인되어 있으면 내 계정 그대로 쓰고, 처음이면 로그인(무료 가입 가능)부터 해야 해요.</p>
 <p>4. 질문이 비어 있는 채로 열리면 "질문 복사"를 누르고 AI 입력창에 붙여 넣으세요. 다른 AI(Gemini 등)에서도 이렇게 쓸 수 있어요.</p>
 <p class="sub">알아 두세요: 이 사이트는 여러분의 AI 계정에 접근하지 않아요. 버튼을 누르면 그 문장이 해당 AI 서비스로 넘어가요. 개인 정보가 들어 있는 글은 보내지 마세요. AI 해석도 가끔 틀릴 수 있으니 단어 뜻과 함께 확인하세요.</p></div></details>
 <div class="note" id="rdmsg">처음 한 번은 분석 사전(약 18MB)을 내려받느라 시간이 조금 걸려요. 그다음부터는 빨라요.</div>
 <div id="rdout"></div>
 <div class="box" style="margin-top:14px"><b>읽을거리 찾기</b><a href="https://www3.nhk.or.jp/news/easy/" target="_blank" rel="noopener">NHK NEWS WEB EASY</a>(쉬운 뉴스)부터 시작해서, 익숙해지면 <a href="https://www3.nhk.or.jp/news/" target="_blank" rel="noopener">NHK NEWS WEB</a>으로 넘어가 보세요.</div>
-<p class="sub" style="margin-top:10px">형태소 분석: kuromoji.js (Apache License 2.0), mecab-ipadic. 단어 뜻은 이 사이트 단어장(N5~N2)에서 찾아요. "Claude에게 묻기"·"ChatGPT에게 묻기"를 누르면 새 대화에 해석 질문이 채워진 채로 열려요(각 서비스 계정 필요). 질문이 채워지지 않으면 "질문 복사"로 복사해 붙여 넣으세요. 자동 분석이라 읽기나 단어 나누기가 가끔 틀릴 수 있어요.</p>`;
+<p class="sub" style="margin-top:10px">형태소 분석: kuromoji.js (Apache License 2.0), mecab-ipadic. 단어 뜻은 이 사이트 단어장(N5~N2)에서 찾아요. "Claude"·"ChatGPT" 버튼을 누르면 새 대화에 해석 질문이 채워진 채로 열려요(각 서비스 계정 필요). 질문이 채워지지 않으면 "질문 복사"로 복사해 붙여 넣으세요. 자동 분석이라 읽기나 단어 나누기가 가끔 틀릴 수 있어요.</p>`;
 if(tokens.length)render()};
 async function run(){const ta=document.getElementById('rdin');text=ta.value;try{sessionStorage.setItem('jp_reader',text)}catch(e){}
 const msg=document.getElementById('rdmsg');if(!text.trim()){msg.textContent='먼저 일본어 글을 붙여 넣어 주세요.';return}
