@@ -261,16 +261,21 @@ function startDrill(k){DR={k,qs:shuffle(TBY[k].groups()).flat(),i:0,ok:0,furi:tr
 // ---------- 모의고사 ----------
 let MK=null;
 const MOCK_PLAN=[['kanjiyomi',4],['hyoki',3],['bunmyaku',4],['iikae',2],['yoho',2],['keishiki',6],['narabe',2],['bunsho',1],['tanbun',1],['chubun',1],['joho',1],['kadai',3],['hatsuwa',2],['sokuji',3]];
-function buildMock(){return {qs:MOCK_PLAN.flatMap(([k,n])=>shuffle(TBY[k].groups()).slice(0,n).flat().map(q=>({...q,sec:TBY[k].sec,tk:k}))),i:0,ans:[],furi:true}}
+// 실전 길이: JLPT 공식 문항 수(2020년 12월~)에 맞춘 구성
+const FULL_PLAN={N5:[['kanjiyomi',7],['hyoki',5],['bunmyaku',6],['iikae',3],['keishiki',10],['narabe',4],['bunsho',1],['tanbun',1],['chubun',1],['joho',1],['kadai',13],['hatsuwa',5],['sokuji',6]],
+N4:[['kanjiyomi',7],['hyoki',5],['bunmyaku',8],['iikae',4],['yoho',4],['keishiki',14],['narabe',4],['bunsho',1],['tanbun',4],['chubun',1],['joho',1],['kadai',15],['hatsuwa',5],['sokuji',8]]};
+const FULL_MIN={N5:90,N4:115};
+function buildMock(full){const plan=full?FULL_PLAN[LV]:MOCK_PLAN;return {qs:plan.flatMap(([k,n])=>shuffle(TBY[k].groups()).slice(0,n).flat().map(q=>({...q,sec:TBY[k].sec,tk:k}))),i:0,ans:[],furi:!full,full:!!full,t0:Date.now()}}
 function mock(){
 if(!MK){app.innerHTML=`<h1>${LV} 실전 모의고사</h1>
 <p class="lead">실제 시험의 모든 유형을 넣었어요. 문자·어휘, 문법, 독해, 청해를 합쳐 35~40문제 정도이고, 답은 마지막에 한꺼번에 채점해요. 매번 새로 섞여 나와요.</p>
 <div class="box"><b>${LV} 합격 기준 (참고)</b>총점 180점 중 ${LV==='N5'?80:90}점 이상, 그리고 언어지식·독해 120점 중 38점 이상, 청해 60점 중 19점 이상. 정확한 기준은 JLPT 공식 사이트에서 확인하세요.</div>
-<div class="row"><button class="btn" id="mkgo">모의고사 시작</button><a class="btn ghost" href="#types">유형별 연습</a><a class="btn ghost" href="${OFFICIAL_SAMPLES}" target="_blank" rel="noopener">공식 예제 문제</a></div>${ui[MB()]!=null?`<p class="note">지금까지 최고 점수: ${ui[MB()]}점 / 180</p>`:''}`;return}
+<div class="box tip"><b>두 가지 모드</b>빠른 모의고사는 약 40문제로 20~30분이면 끝나요. 실전 길이는 실제 시험과 같은 유형별 문항 수(${LV==="N5"?"약 70":"약 85"}문제)로, 시험 시간은 약 ${FULL_MIN[LV]}분이에요. 실전 길이는 실제 시험처럼 후리가나가 꺼진 채로 시작해요.</div>
+<div class="row"><button class="btn" id="mkgo">빠른 모의고사</button><button class="btn" id="mkfull">실전 길이로 풀기</button><a class="btn ghost" href="#types">유형별 연습</a><a class="btn ghost" href="${OFFICIAL_SAMPLES}" target="_blank" rel="noopener">공식 예제 문제</a></div>${ui[MB()]!=null?`<p class="note">지금까지 최고 점수: ${ui[MB()]}점 / 180</p>`:''}`;return}
 if(MK.i>=MK.qs.length)return mockResult();
 const q=MK.qs[MK.i],n=MK.qs.length,t=TBY[q.tk];
-app.innerHTML=`<div class="quiz"><div class="score"><span>${esc(q.sec)} · <span class="jp">${t.jp}</span></span><span>${MK.i+1} / ${n}</span></div><div class="meter" style="margin-bottom:14px"><i style="width:${MK.i/n*100}%"></i></div>
-${q.passage?`<div class="row" style="margin:0 0 8px"><button class="btn ghost" id="mkfuri">${MK.furi?'후리가나 끄기':'후리가나 켜기'}</button></div>`:''}
+app.innerHTML=`<div class="quiz"><div class="score"><span>${MK.full?'실전 · ':''}${esc(q.sec)} · <span class="jp">${t.jp}</span></span><span>${MK.i+1} / ${n}${MK.full?` · ${Math.floor((Date.now()-MK.t0)/60000)}분`:''}</span></div><div class="meter" style="margin-bottom:14px"><i style="width:${MK.i/n*100}%"></i></div>
+${(q.passage||MK.full)?`<div class="row" style="margin:0 0 8px"><button class="btn ghost" id="mkfuri">${MK.furi?'후리가나 끄기':'후리가나 켜기'}</button></div>`:''}
 ${qHtml(q,{furi:MK.furi,reveal:MK.reveal})}
 <div class="row"><button class="btn ghost" id="mkquit">그만두기</button></div></div>`;
 if(q.audio&&MK.playedI!==MK.i){MK.playedI=MK.i;setTimeout(()=>playSeq(q.audio),300)}
@@ -285,7 +290,7 @@ const weakT=[...new Set(wrong.map(([q])=>q.tk))];
 app.innerHTML=`<h1>${pass?'합격권이에요':'아직 합격권이 아니에요'}: ${tot}점 / 180</h1>
 <p class="lead">${pass?(tot>=120?'여유 있게 합격선을 넘었어요. 실제 시험 전에 공식 예제 문제로 마무리하세요.':'합격선은 넘었지만 여유가 적어요. 몇 번 더 풀어서 120점 이상을 목표로 하세요.'):'틀린 유형을 유형별 연습에서 집중해서 풀고 다시 도전하세요.'}</p>
 <div class="path">${[['언어지식(문자·어휘·문법)·독해',a,120,38],['청해',b,60,19]].map(([nm,v,m,min])=>`<div class="step"><span class="n">${v>=min?'✓':'!'}</span><span><h3>${nm}</h3><p>${v} / ${m}점 (최소 ${min}점)</p><span class="meter"><i style="width:${v/m*100}%"></i></span></span><span class="pct"></span></div>`).join('')}</div>
-<p class="note">${SECS.filter(k=>secs[k]).map(k=>`${k} ${secs[k].c}/${secs[k].t}`).join(' · ')}. 실제 시험은 문항마다 배점이 달라서 대략적인 예상이에요.</p>
+<p class="note">${MK.full?`실전 길이 ${MK.qs.length}문제 · 걸린 시간 약 ${Math.max(1,Math.round((Date.now()-MK.t0)/60000))}분 (실제 시험 약 ${FULL_MIN[LV]}분). `:''}${SECS.filter(k=>secs[k]).map(k=>`${k} ${secs[k].c}/${secs[k].t}`).join(' · ')}. 실제 시험은 문항마다 배점이 달라서 대략적인 예상이에요.</p>
 ${weakT.length?`<h2>더 연습할 유형</h2><div class="chips">${weakT.map(k=>`<button class="chip" data-tk="${k}">${TBY[k].ko}</button>`).join('')}</div>`:''}
 ${wrong.length?`<h2>틀린 문제 해설</h2>${wrong.map(([q,k])=>`<div class="box tip"><b>${k+1}번 · ${esc(TBY[q.tk].ko)}</b><span class="qq jp">${q.q}</span><br>정답: <span class="${q.raw?'':'jp'}">${q.raw?esc(q.o[q.a]):ruby(q.o[q.a])}</span><br>${esc(q.why)}</div>`).join('')}`:''}
 <div class="row"><button class="btn" id="mkagain">다시 풀기</button><a class="btn ghost" href="#home">홈으로</a></div>`;
@@ -323,7 +328,7 @@ if(d.li!==undefined){ui[PK('listen')].i=+d.li;saveUi();listen();window.scrollTo(
 if(d.play==='r'){playSeq([['N',D().READING[ui[PK('read')].i].text]]);return}
 if(d.play==='l'){const L=D().LISTEN[ui[PK('listen')].i];playSeq([['N',L.sit],...L.lines,['N',L.sit.split('。').slice(1).join('。')]]);return}
 if(d.play==='ls'||d.sayseq!==undefined){playSeq(D().LISTEN[ui[PK('listen')].i].lines);return}
-if(t.id==='mkgo'||t.id==='mkagain'){MK=buildMock();mock();window.scrollTo(0,0);return}
+if(t.id==='mkgo'||t.id==='mkfull'||t.id==='mkagain'){MK=buildMock(t.id==='mkfull'||(t.id==='mkagain'&&MK&&MK.full));mock();window.scrollTo(0,0);return}
 if(d.qa!==undefined&&location.hash==='#mock'&&MK){MK.ans[MK.i]=+d.qa;MK.i++;MK.reveal=0;try{synth&&synth.cancel()}catch(e){}mock();window.scrollTo(0,0);return}
 if(d.qa!==undefined&&DR){if(DR.answered)return;DR.answered=true;DR.pick=+d.qa;const q=DR.qs[DR.i];if(DR.pick===q.a)DR.ok++;try{synth&&synth.cancel()}catch(e){}types();return}
 if(d.qplay){const q=location.hash==='#mock'?MK.qs[MK.i]:DR.qs[DR.i];playSeq(q.audio);return}
