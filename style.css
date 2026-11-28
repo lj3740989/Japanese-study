@@ -15,7 +15,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR"
 a{color:inherit}
 .top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
 .bar{max-width:1040px;margin:0 auto;padding:10px max(4vw,14px) 0;display:flex;align-items:center;gap:12px}
-.logo{font-weight:700;font-size:18px;text-decoration:none;display:flex;align-items:center;gap:8px}
+.logo{font-weight:700;font-size:18px;white-space:nowrap;text-decoration:none;display:flex;align-items:center;gap:8px}
 .logo i{font-style:normal;background:var(--red);color:#fff;border-radius:6px;padding:0 7px;font-family:"Klee One",serif}
 .steps{max-width:1040px;margin:0 auto;display:flex;gap:6px;overflow-x:auto;padding:10px max(4vw,14px)}
 .steps a{flex:none;text-decoration:none;border:1px solid var(--line);background:var(--paper);min-height:40px;display:flex;align-items:center;padding:0 14px;border-radius:20px;font-size:15px}

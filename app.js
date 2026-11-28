@@ -84,10 +84,10 @@ ${tips[x.jp]?`<div class="box tip"><b>한국인 주의 포인트</b>${tips[x.jp]
 <div class="row"><button class="btn" data-say="${x.say}">발음 듣기</button><button class="btn ghost" data-say="${x.w}">단어 듣기</button></div><div class="note" id="snd"></div>
 <div class="row"><button class="btn ghost" data-kmove="-1">이전</button><button class="btn ghost" data-kmove="1">다음</button><button class="btn" data-quiz="${m}" data-grp="${u.g}">이 행 퀴즈</button><button class="btn ghost" data-quiz="${m}">전체 퀴즈</button></div></div>
 <div class="strip">${grp.map((y,i)=>`<button class="jp${i===u.i?' on':''}${mastery(m,y[0])===2?' m2':''}" data-ki="${i}" aria-label="${y[2]}">${y[0]}</button>`).join('')}</div></div>
-${m==='yoon'?rulesHtml():''}
+${m==='yoon'?rulesHtml():m==='kata'?rulesHtml(r=>/가타카나|장음/.test(r.t)):''}
 ${pairs?`<h2>헷갈리는 글자</h2><div class="pairs">${pairs.map((p,i)=>`<div class="pair"><div class="pk">${p[0].map(k=>`<button data-say="${k}"><span class="jp">${k}</span>${M.by[k].ko}</button>`).join('')}</div><p>${p[1]}</p><button class="btn ghost" data-pq="${m}" data-pi="${i}">이 글자들로 퀴즈</button></div>`).join('')}</div>`:''}`;
 }
-function rulesHtml(){return `<h2>꼭 알아야 할 발음 규칙</h2>${RULES.map(r=>`<details class="g"><summary><span>${esc(r.t)}</span><span></span></summary><div class="gb"><p>${esc(r.d)}</p>${r.ex.map(e=>`<div class="ex"><span class="jp">${e[0]}</span><button class="say" data-say="${e[0]}">듣기</button><span class="rd">${esc(e[1])}</span><span>${esc(e[2])}</span></div>`).join('')}</div></details>`).join('')}`}
+function rulesHtml(f){return `<h2>꼭 알아야 할 발음 규칙</h2>${RULES.filter(f||(()=>1)).map(r=>`<details class="g"><summary><span>${esc(r.t)}</span><span></span></summary><div class="gb"><p>${esc(r.d)}</p>${r.ex.map(e=>`<div class="ex"><span class="jp">${e[0]}</span><button class="say" data-say="${e[0]}">듣기</button><span class="rd">${esc(e[1])}</span><span>${esc(e[2])}</span></div>`).join('')}</div></details>`).join('')}`}
 // ---------- 단어 ----------
 function vocab(m){
 const M=MODS[m],u=ui[m]||(ui[m]={g:0,hide:false});if(!M.groups[u.g])u.g=0;const list=M.items.filter(i=>i.g===u.g);
