@@ -282,7 +282,15 @@ ${wrong.length?`<h2>틀린 문제 해설</h2>${wrong.map(([q,k])=>`<div class="b
 // ---------- 듣기 자료 ----------
 function res(){
 let done={};try{done=JSON.parse(localStorage.getItem('kaidan-res')||'{}')}catch(e){}
-app.innerHTML=`<h1>듣기 자료</h1><p class="lead">이 사이트의 청해는 기기 음성이라 실제 사람 목소리와 달라요. 아래 무료 자료로 진짜 일본어 소리에 익숙해지세요. 위에서부터 순서대로 하면 돼요.</p>
+const vi=ui.vid||VIDEOS[0][0],vlist=ui.vlist;
+const src=vlist?`https://www.youtube-nocookie.com/embed/videoseries?list=${vlist}`:`https://www.youtube-nocookie.com/embed/${vi}?rel=0`;
+app.innerHTML=`<h1>듣기 자료</h1><p class="lead">이 사이트의 청해는 기기 음성이라 실제 사람 목소리와 달라요. 진짜 일본어 소리로 들어 보세요.</p>
+<h2>여기서 바로 보기: 왕초보 영상</h2><p class="lead">그림을 보면서 아주 쉬운 일본어만으로 이야기하는 영상이에요. 번역 없이 그림으로 뜻을 짐작하는 연습이에요. 히라가나와 N5 단어를 조금 익힌 뒤에 보세요.</p>
+<div class="video"><iframe src="${src}" title="일본어 듣기 영상" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+<p class="note">영상 출처: YouTube 채널 "にほんごのじかん | Japanese Comprehensible Input". 영상은 YouTube에서 재생돼요.</p>
+<div class="vlist">${VIDEOS.map(([id,t,m],i)=>`<button class="vrow${!vlist&&id===vi?' on':''}" data-vid="${id}"><span class="n">${i+1}</span><span><span class="h3">${esc(t)}</span><span class="p">${esc(m)}</span></span></button>`).join('')}</div>
+<div class="row">${PLAYLISTS.map(([id,t])=>`<button class="btn ${vlist===id?'':'ghost'}" data-vlist="${id}">재생목록: ${esc(t)}</button>`).join('')}</div>
+<h2>더 듣기: 무료 자료</h2><p class="lead">위에서부터 순서대로 하면 돼요.</p>
 <div class="path">${RESOURCES.map((r,i)=>`<div class="step res"><span class="n">${i+1}</span><span><span class="h3">${esc(r.name)}</span><span class="p">${esc(r.by)} · ${esc(r.lv)} · 시작 시점: ${esc(r.when)}</span><p>${esc(r.what)}</p><p class="tipline">${esc(r.how)}</p><span class="row" style="margin-top:6px"><a class="btn" href="${r.url}" target="_blank" rel="noopener">열기</a><button class="btn ghost" data-resd="${i}">${done[i]?'✓ 듣는 중':'듣기 시작했어요'}</button></span><span class="note" style="display:block">${esc(r.url)}</span></span></div>`).join('')}</div>
 <div class="box"><b>듣기 공부 요령</b>1) 처음엔 글자 없이 듣기 → 2) 대본·자막 보며 확인 → 3) 다시 글자 없이 듣기. 매일 10분이라도 꾸준히 듣는 게 한 번에 오래 듣는 것보다 효과가 커요.</div>`;
 }
@@ -312,6 +320,8 @@ if(t.id==='dnext'){DR.i++;DR.answered=false;DR.reveal=0;DR.played=0;types();wind
 if(t.id==='dfuri'){DR.furi=!DR.furi;types();return}
 if(d.tk){startDrill(d.tk);window.scrollTo(0,0);return}
 if(t.id==='tback'){DR=null;types();return}
+if(d.vid){ui.vid=d.vid;ui.vlist=null;saveUi();res();$('.video').scrollIntoView({block:'start'});return}
+if(d.vlist){ui.vlist=d.vlist;saveUi();res();$('.video').scrollIntoView({block:'start'});return}
 if(d.resd!==undefined){let o={};try{o=JSON.parse(localStorage.getItem('kaidan-res')||'{}')}catch(e){}o[d.resd]=!o[d.resd];try{localStorage.setItem('kaidan-res',JSON.stringify(o))}catch(e){}res();return}
 if(t.id==='mkfuri'){MK.furi=!MK.furi;mock();return}
 if(t.id==='mkquit'){MK=null;mock();return}

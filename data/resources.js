@@ -16,3 +16,18 @@ how:'출퇴근길이나 집안일 할 때 매일 1~2편. 다 못 알아들어도
 what:'실제 시험과 같은 형식의 예제와 청해 음성. 실제 시험 음성의 속도와 분위기를 확인할 수 있어요.',
 how:'이 사이트의 모의고사로 연습한 뒤 마지막 점검용으로 쓰세요.'}
 ];
+// 사이트 안에서 바로 보는 영상 (YouTube 공식 퍼가기, 채널: にほんごのじかん | Japanese Comprehensible Input)
+window.VIDEOS=[
+['1TBO19Urxig','도형 찾기','모양·색 이름. まる, さんかく'],
+['Ns6jW0oQrX4','개는 어디에 있을까?','위치 표현. うえ・した・なか (N5 단어: 지시어·위치)'],
+['dc8T-q213tg','미피','그림을 보며 아주 쉬운 묘사'],
+['_FpdnBE92AM','우리 집 물건 비교 (1)','い형용사. おおきい・ちいさい'],
+['hRBYPNjf5pE','우리 집 물건 비교 (2)','い형용사 복습'],
+['vRaqL2oE5co','4색 덮밥','색과 음식. あかい・きいろい'],
+['2tcgcnZzDiI','몇 개? #1','숫자 세기. ひとつ・ふたつ (N5 단어: 숫자·세기)'],
+['7Lit9E3esWg','몇 개? #2','숫자 세기 복습'],
+['0XzsFTFc-LQ','아이스캔디','맛과 색, 좋아함·싫어함'],
+['Q85O6KJkjOg','맛','あまい・からい・おいしい'],
+['RulwcY53MFk','비교하기','より・ほうが (N5 문법: 조사)']
+];
+window.PLAYLISTS=[['PLx5DSNMsjO9hJx2kV5JegcddNqQZtj34d','Start Here (처음 시작용)'],['PLx5DSNMsjO9ivgmW51TqlGLweY9zX0WxH','Complete Beginner (왕초보 전체)']];
