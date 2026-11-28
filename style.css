@@ -160,3 +160,4 @@ button.step{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer
 .wr-msg.good{color:var(--ok);font-weight:700}.wr-msg.bad{color:var(--red)}
 .wr-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:8px}
 .wr-note{font-size:13px;color:var(--sub);margin:4px 0}.wr-cr{font-size:12px;color:var(--sub);margin:4px 0 0}.wr-cr a{color:var(--sub)}
+.rtimer{font-size:14px;color:var(--sub);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:0 0 10px;display:inline-block}.rtimer.ok{color:var(--ok);border-color:var(--ok)}.rtimer.slow{color:var(--red);border-color:var(--red)}

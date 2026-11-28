@@ -266,10 +266,20 @@ app.innerHTML=`<h1>${esc(t.ko)} 결과: ${DR.ok} / ${DR.qs.length}</h1><p class=
 const q=DR.qs[DR.i],t=TBY[DR.k];
 app.innerHTML=`<div class="quiz"><div class="score"><span class="jp">${t.jp} · ${t.ko}</span><span>${DR.i+1} / ${DR.qs.length} · 정답 ${DR.ok}</span></div><div class="meter" style="margin-bottom:14px"><i style="width:${DR.i/DR.qs.length*100}%"></i></div>
 ${q.passage?`<div class="row" style="margin:0 0 8px"><button class="btn ghost" id="dfuri">${DR.furi?'후리가나 끄기':'후리가나 켜기'}</button></div>`:''}
-${qHtml(q,DR)}<div class="fb" id="dfb">${DR.answered?fbHtml(q,DR.pick===q.a):''}</div>
+${rtimerHtml(q)}${qHtml(q,DR)}<div class="fb" id="dfb">${DR.answered?fbHtml(q,DR.pick===q.a):''}</div>
 <div class="row">${DR.answered?'<button class="btn" id="dnext">다음 문제</button>':''}<button class="btn ghost" id="tback">유형 목록</button></div></div>`;
 if(q.audio&&!DR.answered&&!DR.played){DR.played=1;setTimeout(()=>playSeq(q.audio),300)}
 }
+// 독해 시간 재기: 같은 지문을 푸는 동안 시간을 재고, 첫 답을 고르면 멈춰요
+const RCPM={N5:100,N4:120,N3:150,N2:180,N1:220};let RTI=null;
+function rtimerHtml(q){const pk=q.passage||q.notice;clearInterval(RTI);if(!pk)return'';
+if(DR.tkey!==pk){DR.tkey=pk;DR.t0=Date.now();DR.tdone=null;DR.tn=DR.qs.filter(x=>(x.passage||x.notice)===pk).length}
+const len=noR(pk).replace(/\s/g,'').length,tgt=Math.max(1,Math.ceil(len/(RCPM[LV]||150)+DR.tn*0.7));
+if(DR.answered&&DR.tdone==null)DR.tdone=Date.now()-DR.t0;
+const fmt=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+if(DR.tdone!=null){const ok=DR.tdone<=tgt*60000;return`<div class="rtimer ${ok?'ok':'slow'}">걸린 시간 ${fmt(DR.tdone)} · 목표 ${tgt}분 (${len}자, ${DR.tn}문제) — ${ok?'목표 시간 안에 풀었어요':'실제 시험에서는 조금 더 빨리 읽어야 해요'}</div>`}
+setTimeout(()=>{clearInterval(RTI);if(!document.getElementById('rtimer'))return;RTI=setInterval(()=>{const e=document.getElementById('rtimer');if(!e){clearInterval(RTI);return}const ms=Date.now()-DR.t0;e.textContent='경과 '+fmt(ms)+' · 목표 '+tgt+'분';e.classList.toggle('slow',ms>tgt*60000)},1000)},0);
+return`<div class="rtimer" id="rtimer">경과 ${fmt(Date.now()-DR.t0)} · 목표 ${tgt}분</div>`}
 function startDrill(k){DR={k,qs:shuffle(TBY[k].groups()).flat(),i:0,ok:0,furi:true,answered:false};if(location.hash!=='#types')location.hash='types';else types()}
 // ---------- 모의고사 ----------
 let MK=null;
