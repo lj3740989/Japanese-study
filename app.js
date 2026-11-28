@@ -14,9 +14,14 @@ const mkGrammar=(G,lv)=>{const items=G.flatMap((c,ci)=>c[1].map(o=>({id:o.t,jp:o
 MODS.vocab=mkVocab(VOCAB,'N5');MODS.kanji=mkKanji(KANJI,'N5');MODS.grammar=mkGrammar(GRAMMAR,'N5');
 const LVD={N5:{READING,LISTEN,GQ,KYOMI,HYOKI,BUNMYAKU,IIKAE,NARABE,BUNSHO,CHUBUN,JOHO,HATSUWA,SOKUJI,YOHO:[]}};
 if(window.N4&&N4.VOCAB){MODS.vocab4=mkVocab(N4.VOCAB,'N4');MODS.kanji4=mkKanji(N4.KANJI,'N4');MODS.grammar4=mkGrammar(N4.GRAMMAR,'N4');LVD.N4=N4}
+if(window.N3&&N3.VOCAB){MODS.vocab3=mkVocab(N3.VOCAB,'N3');MODS.kanji3=mkKanji(N3.KANJI,'N3');MODS.grammar3=mkGrammar(N3.GRAMMAR,'N3');LVD.N3=N3}
+if(window.N2&&N2.VOCAB){MODS.vocab2=mkVocab(N2.VOCAB,'N2');MODS.kanji2=mkKanji(N2.KANJI,'N2');MODS.grammar2=mkGrammar(N2.GRAMMAR,'N2');LVD.N2=N2}
 const LEVELS=Object.keys(LVD);
-const ORDERS={N5:['hira','kata','daku','yoon','vocab','kanji','grammar'],N4:['vocab4','kanji4','grammar4']};
-const LVNOTE={N5:'가나도 모르는 상태에서 N5 합격까지, 이 계단 하나로',N4:'N5 다음 계단: 일상 회화와 짧은 글을 이해하는 N4'};
+const ORDERS={N5:['hira','kata','daku','yoon','vocab','kanji','grammar'],N4:['vocab4','kanji4','grammar4'],N3:['vocab3','kanji3','grammar3'],N2:['vocab2','kanji2','grammar2']};
+const LVNOTE={N5:'가나도 모르는 상태에서 N5 합격까지, 이 계단 하나로',N4:'N5 다음 계단: 일상 회화와 짧은 글을 이해하는 N4',N3:'초급과 상급을 잇는 다리: 일상의 글과 자연스러운 속도의 회화를 이해하는 N3',N2:'일본 대학·회사 생활의 기본: 신문 기사와 뉴스를 이해하는 N2'};
+// 레벨별 채점: 구분(섹션)·합격점·최소점·실전 시간
+const SCORE={N5:{pass:80,parts:[['언어지식(문자·어휘·문법)·독해',['문자·어휘','문법','독해'],120,38],['청해',['청해'],60,19]]},N4:{pass:90,parts:[['언어지식(문자·어휘·문법)·독해',['문자·어휘','문법','독해'],120,38],['청해',['청해'],60,19]]},N3:{pass:95,parts:[['언어지식(문자·어휘·문법)',['문자·어휘','문법'],60,19],['독해',['독해'],60,19],['청해',['청해'],60,19]]},N2:{pass:90,parts:[['언어지식(문자·어휘·문법)',['문자·어휘','문법'],60,19],['독해',['독해'],60,19],['청해',['청해'],60,19]]}};
+const GLEAD={N5:'일본어 어순은 한국어와 거의 같아요. 조사와 끝맺음만 익히면 바로 문장을 만들 수 있어요.',N4:'N4는 동사 활용(가능·수동·사역·조건)이 핵심이에요. 한국어에도 비슷한 표현이 많으니 예문을 소리 내어 읽어 보세요.',N3:'N3부터는 비슷한 뜻의 문형을 구별하는 게 핵심이에요. 뜻만 외우지 말고 앞에 오는 형태(접속)와 쓰이는 상황을 같이 보세요.',N2:'N2는 글말·딱딱한 표현이 많아요. 한국어 한자어와 연결되는 표현이 많으니 예문으로 느낌을 익히세요.'};
 for(const k in MODS){MODS[k].by=Object.fromEntries(MODS[k].items.map(i=>[i.id,i]))}
 const PAIRS={
 hira:[[['さ','ち'],'좌우가 반대예요. さ는 아래가 왼쪽으로 열리고, ち는 오른쪽으로 둥글게 돌아요.'],[['ぬ','め'],'끝에 작은 고리가 있으면 ぬ(누), 없으면 め(메).'],[['わ','れ','ね'],'왼쪽은 똑같아요. 끝이 둥글면 わ, 튕기면 れ, 고리가 있으면 ね.'],[['る','ろ'],'고리 있으면 る(루), 없으면 ろ(로).'],[['は','ほ'],'오른쪽 가로줄이 하나면 は, 둘이면 ほ.'],[['き','さ'],'가로줄이 두 개면 き, 하나면 さ.'],[['い','り'],'い는 두 줄이 비슷한 길이, り는 오른쪽이 길게 내려가요.'],[['こ','に'],'こ 왼쪽에 세로 막대가 붙으면 に.'],[['う','ら'],'위가 점이면 う, 짧은 비스듬한 획이면 ら.'],[['ま','も'],'ま는 가로줄 아래 고리, も는 세로줄이 위로 뚫고 올라가요.']],
@@ -106,7 +111,7 @@ app.innerHTML=`<h1>${M.name}</h1><p class="lead">한국 한자음을 알면 일�
 // ---------- 문법 ----------
 function grammar(m){
 const M=MODS[m],u=ui[m]||(ui[m]={g:0});if(!M.groups[u.g])u.g=0;
-app.innerHTML=`<h1>${M.name}</h1><p class="lead">${M.lv==='N5'?'일본어 어순은 한국어와 거의 같아요. 조사와 끝맺음만 익히면 바로 문장을 만들 수 있어요.':'N4는 동사 활용(가능·수동·사역·조건)이 핵심이에요. 한국어에도 비슷한 표현이 많으니 예문을 소리 내어 읽어 보세요.'} 항목을 누르면 설명과 예문이 열려요.</p>
+app.innerHTML=`<h1>${M.name}</h1><p class="lead">${GLEAD[M.lv]||''} 항목을 누르면 설명과 예문이 열려요.</p>
 <div class="chips">${chips(M.groups,i=>i===u.g,'gg')}</div>
 <div class="row" style="margin:0 0 14px"><button class="btn" data-quiz="${m}" data-grp="${u.g}">이 묶음 퀴즈</button><button class="btn ghost" data-quiz="${m}">전체 문법 퀴즈</button><button class="btn ghost" data-tk="keishiki">시험형 빈칸 문제 ${D().GQ.length}개</button></div><div class="note" id="snd"></div>
 ${M.items.filter(i=>i.g===u.g).map(i=>`<details class="g"><summary><span class="jp">${esc(i.o.t)}</span><span>${esc(i.o.m)}</span></summary><div class="gb"><p>${esc(i.o.d)}</p>${i.o.ex.map(e=>`<div class="ex"><span class="jp">${esc(e[0])}</span><button class="say" data-say="${esc(e[1])}">듣기</button><span class="rd">${esc(e[1])}</span><span>${esc(e[2])}</span></div>`).join('')}</div></details>`).join('')}`;
@@ -227,10 +232,13 @@ const TYPES=[
 {k:'tanbun',sec:'독해',jp:'内容理解（短文）',ko:'짧은 글 이해',d:'짧은 글(메모, 일기, 메일 등)을 읽고 답해요.',groups:()=>D().READING.map(P=>P.qs.map(x=>({passage:P.text,trans:P.ko,q:ruby(x.q),...mix(x.o,x.a),why:x.why})))},
 {k:'chubun',sec:'독해',jp:'内容理解（中文）',ko:'중간 길이 글 이해',d:'250자 정도의 글을 읽고 답해요.',groups:()=>D().CHUBUN.map(P=>P.qs.map(x=>({passage:P.text,trans:P.ko,q:ruby(x.q),...mix(x.o,x.a),why:x.why})))},
 {k:'joho',sec:'독해',jp:'情報検索',ko:'정보 검색',d:'안내문이나 표에서 필요한 정보를 찾아요.',groups:()=>D().JOHO.map(P=>P.qs.map(x=>({notice:P.notice,trans:P.ko,q:ruby(x.q),...mix(x.o,x.a),why:x.why})))},
+{k:'chobun',sec:'독해',jp:'内容理解（長文）',ko:'긴 글 이해',d:'550자 정도의 긴 글(해설, 수필, 편지)을 읽고 글쓴이의 생각과 흐름을 파악해요. N3부터 나와요.',groups:()=>(D().CHOBUN||[]).map(P=>P.qs.map(x=>({passage:P.text,trans:P.ko,q:ruby(x.q),...mix(x.o,x.a),why:x.why})))},
 {k:'kadai',sec:'청해',jp:'課題理解・ポイント理解',ko:'과제·포인트 이해',d:'상황 설명과 대화를 듣고 질문에 답해요. 질문을 먼저 듣고 무엇을 들어야 할지 정하는 게 요령이에요.',groups:()=>D().LISTEN.map(L=>{const m=mix(L.o,L.a);return one({audio:[['N',L.sit],...L.lines,['N',L.sit.split('。').slice(1).join('。')]],q:'▶ 듣고 알맞은 답을 고르세요.',...m,why:L.why,trans:L.ko,script:[['N',L.sit],...L.lines]})})},
+{k:'gaiyo',sec:'청해',jp:'概要理解',ko:'개요 이해',d:'질문 없이 이야기를 먼저 들어요. 끝까지 듣고 말하는 사람의 생각이나 주제를 고르세요. 보기도 소리로만 나와요. N3부터 나와요.',groups:()=>(D().GAIYO||[]).map(L=>{const m=mix(L.o,L.a);return one({audio:[['N',L.sit],...L.lines,['N',L.q],...m.o.map((o,i)=>['N',(i+1)+'。'+o])],q:'▶ 끝까지 듣고 알맞은 답을 고르세요.',...m,why:L.why,trans:L.ko,hide:1,script:[['N',L.sit],...L.lines,['N',L.q]]})})},
 {k:'hatsuwa',sec:'청해',jp:'発話表現',ko:'발화 표현',d:'상황 설명을 듣고 알맞은 말을 골라요. 실제 시험처럼 보기도 소리로만 나와요.',groups:()=>D().HATSUWA.map(x=>{const m=mix(x.o,x.a);return one({audio:[['N',x.s],...m.o.map((o,i)=>['N',(i+1)+'。'+o])],q:`${ruby(x.s)}<br><span class="sub">${esc(x.ko)}</span>`,...m,why:x.why,hide:1})})},
 {k:'sokuji',sec:'청해',jp:'即時応答',ko:'즉시 응답',d:'짧은 말을 듣고 알맞은 대답을 골라요. 보기도 소리로만 나와요.',groups:()=>D().SOKUJI.map(x=>{const m=mix(x.o,x.a);return one({audio:[[x.v,x.s],...m.o.map((o,i)=>[x.v==='M'?'F':'M',(i+1)+'。'+o])],q:'▶ 듣고 알맞은 대답을 고르세요.',...m,why:x.why,hide:1,script:[[x.v,x.s]]})})}
 ];
+const TIPS={N4:'① 한 문장에 조사(に·で·を·から)가 여러 개 나올 때 ② 날짜 표현(おととい·あさって·再来週) ③ 동작 연결(～てから·～たあとで·～ながら·～あいだに) ④ 비슷한 접속(から·ので·のに·ても)은 앞뒤 논리로 고르기 ⑤ 문법 문제처럼 보여도 빈칸 옆 단어를 몰라서 틀리는 경우. 풀 때는 보기보다 문장을 먼저 끝까지 읽고, 단서가 되는 말(ので=이유, 前に=전, あとで=후, ために=목적)을 찾으세요.',N3:'① 뜻이 비슷한 문형 구별(おかげで/せいで, はずがない/わけがない/わけではない, うちに/あいだに) ② 앞에 오는 형태(사전형·た형·명사の)로 정답을 좁히기 ③ 의성어·의태어와 부사(すっかり·うっかり·せっかく) ④ 독해는 필자의 의견이 나오는 ～のではないか·～べきだ를 찾기 ⑤ 개요 이해는 질문이 마지막에 나오니 메모하며 전체 흐름을 듣기.'};
 const TBY=Object.fromEntries(TYPES.map(t=>[t.k,t]));
 const SECS=['문자·어휘','문법','독해','청해'];
 function qHtml(q,st2){
@@ -246,7 +254,7 @@ function fbHtml(q,ok){return `<div class="box${ok?'':' tip'}"><b>${ok?'정답!':
 let DR=null;
 function types(){
 if(!DR){app.innerHTML=`<h1>시험 유형별 연습</h1><p class="lead">실제 ${LV} 시험은 아래 ${TYPES.filter(t=>t.groups().length).length}가지 유형으로 나와요. 문제는 공식 문제를 옮긴 게 아니라 같은 형식으로 새로 만든 것이에요.</p>
-<div class="box tip"><b>기출 경향: 많이 틀리는 곳</b>① 한 문장에 조사(に·で·を·から)가 여러 개 나올 때 ② 날짜 표현(おととい·あさって·再来週) ③ 동작 연결(～てから·～たあとで·～ながら·～あいだに) ④ 비슷한 접속(から·ので·のに·ても)은 앞뒤 논리로 고르기 ⑤ 문법 문제처럼 보여도 빈칸 옆 단어를 몰라서 틀리는 경우. 풀 때는 보기보다 문장을 먼저 끝까지 읽고, 단서가 되는 말(ので=이유, 前に=전, あとで=후, ために=목적)을 찾으세요.</div>
+<div class="box tip"><b>기출 경향: 많이 틀리는 곳</b>${TIPS[LV]||TIPS.N4}</div>
 <div class="box"><b>공식 예제도 꼭 풀어 보세요</b>JLPT 공식 사이트에 레벨별 예제 문제가 있어요. 실제 시험지 모양을 확인할 수 있어요.<div class="row"><a class="btn ghost" href="${OFFICIAL_SAMPLES}" target="_blank" rel="noopener">JLPT 공식 예제 문제 열기</a></div><p class="note">${esc(OFFICIAL_SAMPLES)}</p></div>
 ${SECS.map(sec=>`<h2>${sec}</h2><div class="path">${TYPES.filter(t=>t.sec===sec&&t.groups().length).map(t=>`<button class="step tstep" data-tk="${t.k}"><span class="n jp">${t.jp[0]}</span><span><span class="h3"><span class="jp">${t.jp}</span> · ${t.ko}</span><span class="p">${t.d}</span></span><span class="pct">${ui['best_'+LV+t.k]!=null?`최근 ${ui['best_'+LV+t.k]}%`:'연습하기'}</span></button>`).join('')}</div>`).join('')}`;return}
 if(DR.i>=DR.qs.length){const p=Math.round(DR.ok/DR.qs.length*100);ui['best_'+LV+DR.k]=p;saveUi();const t=TBY[DR.k];
@@ -264,14 +272,17 @@ let MK=null;
 const MOCK_PLAN=[['kanjiyomi',4],['hyoki',3],['bunmyaku',4],['iikae',2],['yoho',2],['keishiki',6],['narabe',2],['bunsho',1],['tanbun',1],['chubun',1],['joho',1],['kadai',3],['hatsuwa',2],['sokuji',3]];
 // 실전 길이: JLPT 공식 문항 수(2020년 12월~)에 맞춘 구성
 const FULL_PLAN={N5:[['kanjiyomi',7],['hyoki',5],['bunmyaku',6],['iikae',3],['keishiki',10],['narabe',4],['bunsho',1],['tanbun',1],['chubun',1],['joho',1],['kadai',13],['hatsuwa',5],['sokuji',6]],
-N4:[['kanjiyomi',7],['hyoki',5],['bunmyaku',8],['iikae',4],['yoho',4],['keishiki',14],['narabe',4],['bunsho',1],['tanbun',4],['chubun',1],['joho',1],['kadai',15],['hatsuwa',5],['sokuji',8]]};
-const FULL_MIN={N5:90,N4:115};
-function buildMock(full){const plan=full?FULL_PLAN[LV]:MOCK_PLAN;return {qs:plan.flatMap(([k,n])=>shuffle(TBY[k].groups()).slice(0,n).flat().map(q=>({...q,sec:TBY[k].sec,tk:k}))),i:0,ans:[],furi:!full,full:!!full,t0:Date.now()}}
+N4:[['kanjiyomi',7],['hyoki',5],['bunmyaku',8],['iikae',4],['yoho',4],['keishiki',14],['narabe',4],['bunsho',1],['tanbun',4],['chubun',1],['joho',1],['kadai',15],['hatsuwa',5],['sokuji',8]],
+N3:[['kanjiyomi',8],['hyoki',6],['bunmyaku',11],['iikae',5],['yoho',5],['keishiki',13],['narabe',5],['bunsho',1],['tanbun',4],['chubun',2],['chobun',1],['joho',1],['kadai',12],['gaiyo',3],['hatsuwa',4],['sokuji',9]],
+N2:[['kanjiyomi',5],['hyoki',5],['bunmyaku',7],['iikae',5],['yoho',5],['keishiki',12],['narabe',5],['bunsho',1],['tanbun',5],['chubun',3],['chobun',1],['joho',1],['kadai',10],['gaiyo',5],['hatsuwa',0],['sokuji',12]]};
+const FULL_MIN={N5:90,N4:115,N3:140,N2:155};
+const MOCK_EXTRA={N3:[['chobun',1],['gaiyo',2]],N2:[['chobun',1],['gaiyo',2]]};
+function buildMock(full){const plan=full?FULL_PLAN[LV]:[...MOCK_PLAN,...(MOCK_EXTRA[LV]||[])];return {qs:plan.flatMap(([k,n])=>shuffle(TBY[k].groups()).slice(0,n).flat().map(q=>({...q,sec:TBY[k].sec,tk:k}))),i:0,ans:[],furi:!full,full:!!full,t0:Date.now()}}
 function mock(){
 if(!MK){app.innerHTML=`<h1>${LV} 실전 모의고사</h1>
 <p class="lead">실제 시험의 모든 유형을 넣었어요. 문자·어휘, 문법, 독해, 청해를 합쳐 35~40문제 정도이고, 답은 마지막에 한꺼번에 채점해요. 매번 새로 섞여 나와요.</p>
-<div class="box"><b>${LV} 합격 기준 (참고)</b>총점 180점 중 ${LV==='N5'?80:90}점 이상, 그리고 언어지식·독해 120점 중 38점 이상, 청해 60점 중 19점 이상. 정확한 기준은 JLPT 공식 사이트에서 확인하세요.</div>
-<div class="box tip"><b>두 가지 모드</b>빠른 모의고사는 약 40문제로 20~30분이면 끝나요. 실전 길이는 실제 시험과 같은 유형별 문항 수(${LV==="N5"?"약 70":"약 85"}문제)로, 시험 시간은 약 ${FULL_MIN[LV]}분이에요. 실전 길이는 실제 시험처럼 후리가나가 꺼진 채로 시작해요.</div>
+<div class="box"><b>${LV} 합격 기준 (참고)</b>총점 180점 중 ${SCORE[LV].pass}점 이상, 그리고 ${SCORE[LV].parts.map(p=>`${p[0]} ${p[2]}점 중 ${p[3]}점 이상`).join(', ')}. 정확한 기준은 JLPT 공식 사이트에서 확인하세요.</div>
+<div class="box tip"><b>두 가지 모드</b>빠른 모의고사는 약 40문제로 20~30분이면 끝나요. 실전 길이는 실제 시험과 같은 유형별 문항 수(약 ${({N5:67,N4:85,N3:102,N2:107})[LV]}문제)로, 시험 시간은 약 ${FULL_MIN[LV]}분이에요. 실전 길이는 실제 시험처럼 후리가나가 꺼진 채로 시작해요.</div>
 <div class="row"><button class="btn" id="mkgo">빠른 모의고사</button><button class="btn" id="mkfull">실전 길이로 풀기</button><a class="btn ghost" href="#types">유형별 연습</a><a class="btn ghost" href="${OFFICIAL_SAMPLES}" target="_blank" rel="noopener">공식 예제 문제</a></div>${ui[MB()]!=null?`<p class="note">지금까지 최고 점수: ${ui[MB()]}점 / 180</p>`:''}`;return}
 if(MK.i>=MK.qs.length)return mockResult();
 const q=MK.qs[MK.i],n=MK.qs.length,t=TBY[q.tk];
@@ -283,14 +294,14 @@ if(q.audio&&MK.playedI!==MK.i){MK.playedI=MK.i;setTimeout(()=>playSeq(q.audio),3
 }
 function mockResult(){
 const secs={};MK.qs.forEach((q,k)=>{const s=secs[q.sec]||(secs[q.sec]={c:0,t:0});s.t++;if(MK.ans[k]===q.a)s.c++});
-const lk=['문자·어휘','문법','독해'].reduce((x,k)=>[x[0]+(secs[k]?secs[k].c:0),x[1]+(secs[k]?secs[k].t:0)],[0,0]);const ls=secs['청해']||{c:0,t:1};
-const a=Math.round(lk[0]/lk[1]*120),b=Math.round(ls.c/ls.t*60),tot=a+b,pass=tot>=(LV==='N5'?80:90)&&a>=38&&b>=19;
+const SC=SCORE[LV];const pv=SC.parts.map(([nm,ks,mx,mn])=>{const c=ks.reduce((x,k)=>[x[0]+(secs[k]?secs[k].c:0),x[1]+(secs[k]?secs[k].t:0)],[0,0]);return[nm,Math.round(c[0]/Math.max(1,c[1])*mx),mx,mn]});
+const tot=pv.reduce((x,p)=>x+p[1],0),pass=tot>=SC.pass&&pv.every(p=>p[1]>=p[3]);
 if(ui[MB()]==null||tot>ui[MB()]){ui[MB()]=tot;saveUi()}
 const wrong=MK.qs.map((q,k)=>[q,k]).filter(([q,k])=>MK.ans[k]!==q.a);
 const weakT=[...new Set(wrong.map(([q])=>q.tk))];
 app.innerHTML=`<h1>${pass?'합격권이에요':'아직 합격권이 아니에요'}: ${tot}점 / 180</h1>
 <p class="lead">${pass?(tot>=120?'여유 있게 합격선을 넘었어요. 실제 시험 전에 공식 예제 문제로 마무리하세요.':'합격선은 넘었지만 여유가 적어요. 몇 번 더 풀어서 120점 이상을 목표로 하세요.'):'틀린 유형을 유형별 연습에서 집중해서 풀고 다시 도전하세요.'}</p>
-<div class="path">${[['언어지식(문자·어휘·문법)·독해',a,120,38],['청해',b,60,19]].map(([nm,v,m,min])=>`<div class="step"><span class="n">${v>=min?'✓':'!'}</span><span><h3>${nm}</h3><p>${v} / ${m}점 (최소 ${min}점)</p><span class="meter"><i style="width:${v/m*100}%"></i></span></span><span class="pct"></span></div>`).join('')}</div>
+<div class="path">${pv.map(([nm,v,m,min])=>`<div class="step"><span class="n">${v>=min?'✓':'!'}</span><span><h3>${nm}</h3><p>${v} / ${m}점 (최소 ${min}점)</p><span class="meter"><i style="width:${v/m*100}%"></i></span></span><span class="pct"></span></div>`).join('')}</div>
 <p class="note">${MK.full?`실전 길이 ${MK.qs.length}문제 · 걸린 시간 약 ${Math.max(1,Math.round((Date.now()-MK.t0)/60000))}분 (실제 시험 약 ${FULL_MIN[LV]}분). `:''}${SECS.filter(k=>secs[k]).map(k=>`${k} ${secs[k].c}/${secs[k].t}`).join(' · ')}. 실제 시험은 문항마다 배점이 달라서 대략적인 예상이에요.</p>
 ${weakT.length?`<h2>더 연습할 유형</h2><div class="chips">${weakT.map(k=>`<button class="chip" data-tk="${k}">${TBY[k].ko}</button>`).join('')}</div>`:''}
 ${wrong.length?`<h2>틀린 문제 해설</h2>${wrong.map(([q,k])=>`<div class="box tip"><b>${k+1}번 · ${esc(TBY[q.tk].ko)}</b><span class="qq jp">${q.q}</span><br>정답: <span class="${q.raw?'':'jp'}">${q.raw?esc(q.o[q.a]):ruby(q.o[q.a])}</span><br>${esc(q.why)}</div>`).join('')}`:''}
