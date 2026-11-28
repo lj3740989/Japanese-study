@@ -81,7 +81,7 @@ app.innerHTML=`<h1>${M.name}</h1><p class="lead">${M.desc}. 행 하나씩 배우
 ${x.mn?`<div class="box"><b>${m==='daku'||m==='yoon'?'만드는 법':'그림으로 외우기'}</b>${esc(x.mn)}</div>`:''}
 <div class="box"><b>예시 단어</b><span class="word jp">${x.w}</span> · ${esc(x.wk)}</div>
 ${tips[x.jp]?`<div class="box tip"><b>한국인 주의 포인트</b>${tips[x.jp]}</div>`:''}
-<div class="row"><button class="btn" data-say="${x.say}">발음 듣기</button><button class="btn ghost" data-say="${x.w}">단어 듣기</button></div><div class="note" id="snd"></div>
+<div class="row"><button class="btn" data-say="${x.say}">발음 듣기</button><button class="btn ghost" data-say="${x.w}">단어 듣기</button><button class="btn ghost" data-write="${x.jp}" data-wg="kana">쓰기 연습</button></div><div class="note" id="snd"></div>
 <div class="row"><button class="btn ghost" data-kmove="-1">이전</button><button class="btn ghost" data-kmove="1">다음</button><button class="btn" data-quiz="${m}" data-grp="${u.g}">이 행 퀴즈</button><button class="btn ghost" data-quiz="${m}">전체 퀴즈</button></div></div>
 <div class="strip">${grp.map((y,i)=>`<button class="jp${i===u.i?' on':''}${mastery(m,y[0])===2?' m2':''}" data-ki="${i}" aria-label="${y[2]}">${y[0]}</button>`).join('')}</div></div>
 ${m==='yoon'?rulesHtml():m==='kata'?rulesHtml(r=>/가타카나|장음/.test(r.t)):''}
@@ -105,7 +105,7 @@ app.innerHTML=`<h1>${M.name}</h1><p class="lead">한국 한자음을 알면 일�
 <div class="kdet"><div class="card pop"><span class="k jp">${x.jp}</span>${mastery(m,x.id)===2?'<span class="stamp">외움</span>':''}</div>
 <div><div class="big" style="font-size:32px;font-weight:700">${esc(x.ko)}</div>
 <dl><dt>음독</dt><dd class="jp">${esc(x.on)}</dd><dt>훈독</dt><dd class="jp">${esc(x.kun)}</dd><dt>예시</dt><dd><span class="jp" style="font-size:22px">${esc(x.ex.w)}</span> ${esc(x.ex.r)} · ${esc(x.ex.k)}</dd></dl>
-<div class="row"><button class="btn" data-say="${esc(x.say)}">예시 듣기</button><button class="btn ghost" data-quiz="${m}" data-grp="${u.g}">이 묶음 퀴즈</button><button class="btn ghost" data-quiz="${m}">전체 한자 퀴즈</button></div><div class="note" id="snd"></div></div></div>
+<div class="row"><button class="btn" data-say="${esc(x.say)}">예시 듣기</button><button class="btn ghost" data-write="${x.jp}" data-wg="${(M.lv||'N5').toLowerCase()}">쓰기 연습</button><button class="btn ghost" data-quiz="${m}" data-grp="${u.g}">이 묶음 퀴즈</button><button class="btn ghost" data-quiz="${m}">전체 한자 퀴즈</button></div><div class="note" id="snd"></div></div></div>
 <div class="kgrid">${list.map(i=>`<button class="kt jp m${mastery(m,i.id)}${i.id===x.id?' on':''}" data-kk="${i.id}" aria-label="${esc(i.ko)}">${i.jp}</button>`).join('')}</div>`;
 }
 // ---------- 문법 ----------
@@ -336,6 +336,7 @@ if(v!=='mock')MK=null;if(v!=='types')DR=null;if(v==='home')home();else if(v==='q
 window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
 app.addEventListener('click',e=>{
 const t=e.target.closest('button');if(!t)return;const d=t.dataset;const r=(location.hash||'#home').slice(1);
+if(d.write!==undefined){window.openWrite&&openWrite(d.write,d.wg);return}
 if(d.a!==undefined){answer(t);return}
 if(d.pg!==undefined){answerP(t);return}
 if(d.ri!==undefined){ui[PK('read')].i=+d.ri;saveUi();read();window.scrollTo(0,0);return}

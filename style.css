@@ -141,3 +141,22 @@ button.step{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer
 .code{width:100%;min-height:110px;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--paper);color:var(--ink);margin-top:12px;word-break:break-all}
 .bar{justify-content:space-between}.lvsw{display:flex;gap:4px;background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:3px}.lvb{border:0;background:none;min-height:36px;min-width:52px;border-radius:18px;font-weight:700;cursor:pointer;font-size:15px}.lvb.on{background:var(--red);color:#fff}
 @media(max-width:480px){.notice{font-size:17px;padding:14px 14px;line-height:1.85}}
+/* 쓰기 연습 */
+.wr-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:16px 10px}
+.wr{background:var(--paper);color:var(--ink);border-radius:14px;max-width:440px;width:100%;padding:14px 16px 16px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.wr-top{display:flex;justify-content:space-between;align-items:center;font-size:18px;margin-bottom:6px}
+.wr-x{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:20px;min-width:40px;min-height:40px;font-size:18px;cursor:pointer}
+.wr-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.wr-tabs:empty{display:none}
+.wr-tabs .chip{font-size:20px}
+.wr-box{position:relative;width:min(100%,340px);aspect-ratio:1;margin:4px auto 8px;background:var(--bg);border-radius:8px}
+.wr-svg,.wr-cv{position:absolute;inset:0;width:100%;height:100%}
+.wr-cv{touch-action:none;cursor:crosshair}
+.wr-grid rect,.wr-grid line{fill:none;stroke:var(--line);stroke-width:.6}
+.wr-grid line{stroke-dasharray:2 2}
+.wr-guide path{fill:none;stroke:var(--line);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.wr-anim path{fill:none;stroke:var(--red);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.wr-num text{font-size:7px;fill:var(--red);font-family:system-ui,sans-serif;font-weight:700}
+.wr-msg{text-align:center;min-height:24px;font-size:15px;margin-bottom:8px}
+.wr-msg.good{color:var(--ok);font-weight:700}.wr-msg.bad{color:var(--red)}
+.wr-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:8px}
+.wr-note{font-size:13px;color:var(--sub);margin:4px 0}.wr-cr{font-size:12px;color:var(--sub);margin:4px 0 0}.wr-cr a{color:var(--sub)}
