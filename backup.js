@@ -18,6 +18,7 @@ const MERGE={
 'kaidan-log':(a,b)=>{const o={...a};for(const d in b){o[d]={...(o[d]||{})};for(const k in b[d])o[d][k]=Math.max(o[d][k]||0,b[d][k])}return o},
 'kaidan-acc':(a,b)=>{const o={...a};for(const lv in b){o[lv]={...(o[lv]||{})};for(const s in b[lv])o[lv][s]=maxBy(o[lv][s],b[lv][s],x=>x.t||0)}return o},
 'kaidan-cvlog':(a,b)=>{const m=new Map();[...(a||[]),...(b||[])].forEach(x=>m.set(x.sid,x));return [...m.values()].sort((p,q)=>q.d-p.d).slice(0,100)},
+'kaidan-write':(a,b)=>{const m=new Map();for(const x of [...(a||[]),...(b||[])]){const y=m.get(x.id);m.set(x.id,!y||(x.u||0)>(y.u||0)?x:y)}return [...m.values()].sort((p,q)=>(q.u||0)-(p.u||0)).slice(0,500)},
 'kaidan-res':(a,b)=>{const o={...a};for(const k in b)o[k]=o[k]||b[k];return o},
 'jp_news':(a,b)=>({...b,...a,done:{...(b.done||{}),...(a.done||{})}}),
 'kaidan-ui':(a,b)=>{const o={...b,...a};// 설정은 지금 기기 것을 그대로 두고, 점수·기록만 합쳐요
@@ -36,7 +37,7 @@ function pack(){return{app:'kaidan',v:2,at:new Date().toISOString(),all:snapshot
 function parse(text){text=String(text||'').trim();let o=null;
   if(text.startsWith('{')){o=J(text)}else{const t=text.replace(/\s/g,'');if(t.startsWith('KAIDAN2:'))o=dec(t.slice(8));else if(t.startsWith('KAIDAN1:')){const x=dec(t.slice(8));o={all:{'kaidan-st':JSON.stringify(x.st||{}),'kaidan-ui':JSON.stringify(x.ui||{}),'kaidan-res':JSON.stringify(x.r||{})}}}}
   if(!o||typeof o.all!=='object')throw 0;return o}
-function summary(all){const g=k=>J(all[k]);const s=[];const c=g('kaidan-srs');if(c)s.push(`복습 카드 ${Object.keys(c).length}장`);const w=g('kaidan-wrong');if(w)s.push(`오답 ${w.length}개`);const m=g('kaidan-my');if(m)s.push(`내 단어 ${m.length}개`);const l=g('kaidan-log');if(l)s.push(`학습한 날 ${Object.keys(l).length}일`);const u=g('kaidan-ui');if(u){const n=Object.keys(u).filter(k=>/^mh/.test(k)).reduce((a,k)=>a+(u[k]||[]).length,0);if(n)s.push(`모의고사 ${n}회`)}return s.join(' · ')||'기록 없음'}
+function summary(all){const g=k=>J(all[k]);const s=[];const c=g('kaidan-srs');if(c)s.push(`복습 카드 ${Object.keys(c).length}장`);const w=g('kaidan-wrong');if(w)s.push(`오답 ${w.length}개`);const m=g('kaidan-my');if(m)s.push(`내 단어 ${m.length}개`);const wr=g('kaidan-write');if(wr&&wr.length)s.push(`작문·일기 ${wr.length}편`);const l=g('kaidan-log');if(l)s.push(`학습한 날 ${Object.keys(l).length}일`);const u=g('kaidan-ui');if(u){const n=Object.keys(u).filter(k=>/^mh/.test(k)).reduce((a,k)=>a+(u[k]||[]).length,0);if(n)s.push(`모의고사 ${n}회`)}return s.join(' · ')||'기록 없음'}
 function download(){const o=pack();const blob=new Blob([JSON.stringify(o)],{type:'application/json'});const a=document.createElement('a');const d=new Date();a.href=URL.createObjectURL(blob);a.download=`일본어계단-기록-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);markBackup()}
 function markBackup(){const u=A().ui();u.lastBackup=Date.now();A().saveUi()}
 // ---------- 초기화 범위 ----------
@@ -48,6 +49,7 @@ const SCOPES=[
 ['cvlog','회화 기록·녹음','회화에서 한 대답 기록과 이 기기에 보관한 녹음',['kaidan-cvlog'],false],
 ['news','기사 읽기 기록','읽은 기사 표시',['jp_news'],false],
 ['my','내 단어장','직접 저장한 단어',['kaidan-my'],false],
+['write','작문·일기','직접 쓴 작문과 일기',['kaidan-write'],false],
 ['set','설정','레벨, 하루 목표, 음성 속도, 표시 설정',[],false]];
 const SCORE_KEY=k=>/^(mh|mockBest|best_)/.test(k)||k==='cvd'||/^(read|listen)/.test(k);
 function reset(sel){const u=J(localStorage.getItem('kaidan-ui'))||{};let keys=[];SCOPES.filter(s=>sel.includes(s[0])).forEach(s=>keys=keys.concat(s[3]));
