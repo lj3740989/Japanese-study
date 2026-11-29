@@ -118,7 +118,7 @@ def main():
     words, kanji = existing()
     # 단어
     vg, seen, drop = [], set(), []
-    for f in ['vocab1.txt', 'vocab2.txt', 'vocab3.txt', 'vocab4.txt']:
+    for f in sorted(x for x in os.listdir(S) if x.startswith('vocab')):
         for name, lines in groups(os.path.join(S, f)):
             keep = []
             for ln in lines:
