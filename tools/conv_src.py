@@ -227,7 +227,7 @@ def from_json(x):
         if l['s']=='n':L.append(('n',l['jp'],l['ko'])+((l['v'],l['who']) if l.get('v') else ()))
         elif l['s']=='j':continue
         else:L.append(('m',l['ask'],[(o['jp'],o['ko'],o.get('why') or None) for o in l['o']]))
-    return dict(id=x['id'],lv=x['lv'],t=x['t'],sit=x['sit'],me=x['me'],npc=x['npc'],v=x['v'],key=[tuple(k) for k in x['key']],L=L,raw=x['L'])
+    return dict(id=x['id'],lv=x['lv'],t=x['t'],sit=x['sit'],me=x['me'],npc=x['npc'],v=x['v'],key=[tuple(k) for k in x['key']],L=L,raw=x['L'],**{k:x[k] for k in ('scene','cast') if x.get(k)})
 for f in sorted(glob.glob(os.path.join(HERE,'conv_src','*.json'))):
     for x in json.load(open(f,encoding='utf-8')):C.append(from_json(x))
 def check():
@@ -267,7 +267,7 @@ if '--check' in sys.argv or True:
 res=[]
 for c in C:
     sp=c['lv'] in ('N5','N4')
-    o=dict(id=c['id'],lv=c['lv'],t=c['t'],sit=c['sit'],me=c['me'],npc=c['npc'],v=c['v'],key=[[jp(a),b] for a,b in c['key']],L=[])
+    o=dict(id=c['id'],lv=c['lv'],t=c['t'],sit=c['sit'],me=c['me'],npc=c['npc'],v=c['v'],key=[[jp(a),b] for a,b in c['key']],L=[],**{k:c[k] for k in ('scene','cast') if c.get(k)})
     if c.get('raw'):
         for l in c['raw']:
             if l['s']=='j':o['L'].append(dict(s='j',go=l['go']));continue

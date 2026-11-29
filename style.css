@@ -274,3 +274,35 @@ a.nwi{text-decoration:none}
 .wrrow a{flex:1;color:inherit;text-decoration:none;min-width:0}
 .wrpre{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--sub);font-size:14px}
 .btn.sm{padding:6px 10px;font-size:13px;min-height:0}
+/* 회화 삽화·등장인물 */
+.scene{display:block;width:100%;height:auto;border-radius:12px}
+.cvwho{margin:10px 0 14px;border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--paper)}
+.cvwho summary{cursor:pointer;font-weight:600}
+.cvscene{margin:10px 0 0;position:relative}
+.cvscene .scene{aspect-ratio:640/240;max-height:240px}
+.cvscene figcaption{position:absolute;left:10px;bottom:8px;background:rgba(255,255,255,.88);color:#333;border-radius:8px;padding:2px 8px;font-size:13px}
+.cvcast{display:flex;gap:12px;align-items:flex-start;margin-top:10px}
+.cvcast .avatar{flex:none}
+.cvcast p{margin:6px 0}
+.regb{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600;border:1px solid;white-space:nowrap}
+.r-casual{color:light-dark(#9a5415,#f0c08a);border-color:light-dark(#e0b07a,#6b4a28);background:light-dark(#fdf3e7,#3a2a18)}
+.r-polite{color:light-dark(#2d6a9f,#9cc8ef);border-color:light-dark(#9cc3e3,#2f4d6b);background:light-dark(#eef5fb,#16283a)}
+.r-keigo{color:light-dark(#7a3e9d,#d6b0ee);border-color:light-dark(#c9a3de,#55356b);background:light-dark(#f6effa,#2c1a38)}
+.step.cvstep{grid-template-columns:76px minmax(0,1fr) auto}
+@media(max-width:600px){.step.cvstep{grid-template-columns:64px minmax(0,1fr)}.cvstep .cvthumb,.cvstep .cvthumb .scene{width:64px;height:36px}}
+.cvstep.done .cvthumb{outline:3px solid var(--ok);outline-offset:1px}
+.cvthumb{flex:none;width:76px;height:40px;overflow:hidden;border-radius:8px;display:block}
+.cvthumb .scene{width:76px;height:40px;border-radius:8px}
+.cvstep .n{display:none}
+/* 말투 비교 */
+.tklist{display:flex;flex-direction:column;gap:12px;margin-top:10px}
+.tkcard{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--paper)}
+.tkh{display:flex;gap:10px;align-items:center;margin-bottom:6px}
+.tkth{flex:none;width:72px;height:40px;overflow:hidden;border-radius:8px}
+.tkth .scene{width:72px;height:40px}
+.tkrow{display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.tkrow:first-of-type{border-top:0}
+.tkrow .regb{flex:none;width:54px;text-align:center}
+.tkjp{flex:1;font-size:17px}
+.tkbig{font-size:22px;margin:10px 0 14px}
+.tkto{display:flex;gap:12px;align-items:center;margin:8px 0 12px}

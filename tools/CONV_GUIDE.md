@@ -70,3 +70,11 @@ python3 tools/conv_src.py              # data/conv.js 다시 만들기
 ## 6. 올리기
 - 커밋 메시지: `회화 추가: <날짜> <레벨> <제목>`
 - `data/conv.js`, `tools/conv_src/<날짜>.json`(그리고 고친 경우 `tools/conv_src.py`)만 바꿔요.
+
+## 7. 삽화와 등장인물 (선택)
+- 회화 화면 위쪽에 장소 그림과 상대 인물 카드가 자동으로 붙어요(scenes.js).
+- 장소와 인물은 `sit`·`t`·`npc` 글자로 자동으로 골라요. 예: "편의점"→konbini, "전화"→phone, "점원"+v:"M"→clerk_m.
+- 자동으로 고른 것이 맞지 않으면 JSON 맨 위에 직접 적어요: `"scene":"cafe"`, `"cast":"friend_f"`.
+- scene: konbini, restaurant, cafe, station, school, office, meeting, hospital, hotel, street, home, phone, shop, park
+- cast: teacher_f, teacher_m, clerk_m, clerk_f, station, friend_f, friend_m, neighbor, passer, hotel, staff_f, doctor, manager, interviewer, boss, colleague, client
+- 반말 회화는 npc 에 "친구"를 넣으면 반말 인물(ゆい・けんた)이 붙어요.

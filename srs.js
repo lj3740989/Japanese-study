@@ -122,7 +122,7 @@ if(wrong.length>400){const keep=wrong.filter(x=>!x.done);wrong=keep.concat(wrong
 // 유형별 연습에서 맞힌 문제가 오답노트에 있으면 진도 반영
 function okWrong(q){const id=qid(q),w=wrong.find(x=>x.id===id);if(!w||w.done)return;w.ok++;if(w.ok>=2){w.done=true;w.doneAt=Date.now()}saveW()}
 let WR=null;
-const SRCN={mock:'모의고사',drill:'유형별 연습',conv:'회화',verb:'동사 활용',read:'독해',listen:'청해',news:'기사 읽기',cmp:'문법 비교'};
+const SRCN={mock:'모의고사',drill:'유형별 연습',conv:'회화',verb:'동사 활용',read:'독해',listen:'청해',news:'기사 읽기',cmp:'문법 비교',talk:'말투 비교'};
 const RR=s=>window.ruby?ruby(s):E(s);
 function inputHtml(q){const ap=A();return`${q.audio?`<div class="row"><button class="btn" data-wrplay="1">▶ 듣기</button></div>`:''}<div class="qq jp" style="font-size:19px;line-height:2">${q.prompt}</div>
 <form id="wrf" autocomplete="off"><input class="field jp" id="wri" placeholder="히라가나·한자·로마자" ${WR.answered?'disabled':''} value="${WR.answered?E(WR.val):''}" lang="ja" autocapitalize="off" spellcheck="false">${WR.answered?'':'<div class="row"><button class="btn" type="submit">확인</button><button class="btn ghost" type="button" data-wrskip="1">모르겠어요</button></div>'}</form>
