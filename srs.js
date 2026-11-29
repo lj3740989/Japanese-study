@@ -5,7 +5,7 @@ const A=()=>window.APP;
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'null')||d}catch(e){return d}};
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const MIN=60000,DAY=86400000;
+const MIN=60000,DMS=86400000;
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 
 // ---------- 카드 기록 ----------
@@ -19,16 +19,16 @@ if(g===0){n.lap=(c.reps?c.lap+1:c.lap);n.reps=0;n.iv=0;n.ef=Math.max(1.3,c.ef-.2
 if(!c.reps&&!c.iv){n.iv=[0,1,3,7][g]}
 else if(!c.reps){n.iv=g===1?1:g===2?Math.max(2,c.iv||1):4}
 else{const b=Math.max(1,c.iv);n.iv=g===1?Math.max(b+1,Math.round(b*1.2)):g===2?Math.max(b+1,Math.round(b*c.ef)):Math.max(b+2,Math.round(b*c.ef*1.3))}
-n.ef=Math.max(1.3,c.ef+(g===1?-.15:g===3?.15:0));n.reps=c.reps+1;n.due=Date.now()+n.iv*DAY;return n}
+n.ef=Math.max(1.3,c.ef+(g===1?-.15:g===3?.15:0));n.reps=c.reps+1;n.due=Date.now()+n.iv*DMS;return n}
 const ivText=c=>!c.iv?'10분':c.iv<30?c.iv+'일':c.iv<365?Math.round(c.iv/30)+'개월':Math.round(c.iv/365*10)/10+'년';
-function review(key,g){const c=next(cards[key],g);c.last=Date.now();cards[key]=c;saveC();
-const d=meta.day===today()?meta:(meta={day:today(),newDone:0,rev:0,hist:meta.hist||{}});d.rev++;d.hist[today()]=(d.hist[today()]||0)+1;saveM()}
+function review(key,g,isNew){const c=next(cards[key],g);c.last=Date.now();cards[key]=c;saveC();
+const d=meta.day===today()?meta:(meta={day:today(),newDone:0,rev:0,hist:meta.hist||{}});if(!isNew)d.rev++;d.hist[today()]=(d.hist[today()]||0)+1;saveM();window.DAY&&DAY.inc('card')}
 // 외움 판정: 날짜 간격을 두고 여러 번 맞혀서 다음 복습이 7일 이상 뒤로 잡힌 카드
 const learned=key=>{const c=cards[key];return !!(c&&c.reps&&c.iv>=7)};
 const seen=key=>!!cards[key];
 // 퀴즈에서 맞히고 틀린 것도 카드에 반영: 새 카드이거나 복습 날짜가 된 카드만 (같은 날 반복으로 외움이 되지 않게)
 function onQuiz(m,id,ok){const k=m+':'+id,c=cards[k];
-if(!c){cards[k]=ok?{...next(null,2),iv:1,due:Date.now()+DAY,last:Date.now()}:{...next(null,0),last:Date.now()};saveC();return}
+if(!c){cards[k]=ok?{...next(null,2),iv:1,due:Date.now()+DMS,last:Date.now()}:{...next(null,0),last:Date.now()};saveC();return}
 if(!ok){cards[k]={...next(c,0),last:Date.now()};saveC();return}
 if(c.due<=Date.now()){cards[k]={...next(c,2),last:Date.now()};saveC()}}
 
@@ -59,8 +59,13 @@ const newPerDay=()=>A().ui().srsNew||10;
 const newLeft=()=>Math.max(0,newPerDay()-(meta.day===today()?meta.newDone:0));
 function dueList(){const now=Date.now();return Object.entries(cards).filter(([k,c])=>c.due<=now&&info(k)).sort((a,b)=>a[1].due-b[1].due).map(([k])=>k)}
 // 새 카드: 지금 레벨의 학습 순서(가나→단어→한자→문법)대로, 아직 카드가 없는 것
-function newList(n,scope){const ap=A(),lv=ap.getLV(),ord=ap.ORDERS[lv].filter(m=>!scope||scope==='all'||ap.MODS[m].kind===scope);const out=[];
-for(const m of ord){for(const x of ap.MODS[m].items){const k=m+':'+x.id;if(!cards[k])out.push(k);if(out.length>=n)return out}}return out}
+// 가나가 남아 있으면 가나 먼저, 그다음은 단어 6 : 한자 2.5 : 문법 1.5 비율로 섞어요
+function newList(n){const ap=A(),lv=ap.getLV(),ord=ap.ORDERS[lv];const un=m=>ap.MODS[m].items.map(x=>m+':'+x.id).filter(k=>!cards[k]);
+const kana=ord.filter(m=>ap.MODS[m].kind==='kana').flatMap(un);if(kana.length)return kana.slice(0,n);
+const pools={};for(const m of ord){const kd=ap.MODS[m].kind;if(kd!=='kana')pools[kd]=(pools[kd]||[]).concat(un(m))}
+const W={vocab:.6,kanji:.25,grammar:.15},out=[],cnt={};let guard=0;
+while(out.length<n&&guard++<n*4){let best=null,bs=-1e9;for(const kd in pools){if(!pools[kd].length)continue;const sc=(W[kd]||.1)*(out.length+1)-(cnt[kd]||0);if(sc>bs){bs=sc;best=kd}}if(!best)break;out.push(pools[best].shift());cnt[best]=(cnt[best]||0)+1}return out}
+function newMix(n){const ap=A(),c={};newList(n).forEach(k=>{const kd=ap.MODS[k.slice(0,k.indexOf(':'))].kind;c[kd]=(c[kd]||0)+1});return c}
 let SS=null;// 진행 중인 카드 세션
 function startSession(keys,label){SS={q:keys.slice(),i:0,flip:false,done:0,label,again:{}};if(location.hash!=='#cards')location.hash='cards';else cardsPage()}
 window.cardsPage=function(){const ap=A();ap.nav('review');const app=document.getElementById('app');
@@ -77,7 +82,7 @@ reviewHub()};
 function reviewHub(){const ap=A(),app=document.getElementById('app');const due=dueList(),nl=newLeft(),lv=ap.getLV();
 const total=Object.keys(cards).length,lrn=Object.keys(cards).filter(learned).length;
 const wOpen=wrong.filter(w=>!w.done),wLv=wOpen.filter(w=>w.lv===lv);const weak=ap.weakList();
-const h=(meta.hist||{});const last7=[...Array(7)].map((_,i)=>{const d=new Date(Date.now()-(6-i)*DAY);const k=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();return[d.getDate(),h[k]||0]});const mx=Math.max(1,...last7.map(x=>x[1]));
+const h=(meta.hist||{});const last7=[...Array(7)].map((_,i)=>{const d=new Date(Date.now()-(6-i)*DMS);const k=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();return[d.getDate(),h[k]||0]});const mx=Math.max(1,...last7.map(x=>x[1]));
 app.innerHTML=`<h1>복습</h1><p class="lead">외운 것을 잊기 직전에 다시 보는 "간격 반복" 방식이에요. 맞힐수록 다음 복습이 1일 → 3일 → 1주 → 몇 주 뒤로 멀어지고, 잊으면 다시 가까워져요.</p>
 <div class="hubs">
 <div class="hub"><h3>오늘의 카드</h3><p class="big">${due.length}<small>장 복습</small> · ${nl}<small>장 새 카드</small></p>
@@ -137,23 +142,18 @@ const inp=document.getElementById('myq');if(inp)inp.addEventListener('input',()=
 // ---------- 버튼 처리 ----------
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset,ap=A();if(!ap)return;
 if(d.myadd){const o=MY.lastPop;if(o&&MY.add(o)){t.textContent='✓ 저장했어요';t.disabled=true}else{t.textContent='✓ 단어장에 있어요';t.disabled=true}return}
-if(d.srstart){const k=d.srstart;let keys=[],label='';
-if(k==='due'){keys=dueList();label='오늘의 복습'}
-else if(k==='new'){keys=newList(newLeft());label='새 카드';SS_NEW=new Set(keys)}
-else if(k==='weak'){keys=ap.weakList().map(([m,id])=>m+':'+id);label='틀린 것 카드'}
-else if(k==='my'){keys=my.map(x=>myKey(x.w));label='내 단어'}
-if(!keys.length)return;startSession(k==='due'?keys:ap.shuffle(keys),label);window.scrollTo(0,0);return}
+if(d.srstart){startKind(d.srstart);return}
 if(d.srflip){SS.flip=true;cardsPage();const x=info(SS.q[SS.i]);if(x)ap.say(x.say);return}
 if(d.srsay){const x=info(SS.q[SS.i]);if(x)ap.say(x.say);return}
-if(d.srg!==undefined&&SS){const key=SS.q[SS.i],g=+d.srg;const wasNew=!cards[key]||(!cards[key].reps&&!cards[key].last);review(key,g);
-if(wasNew&&SS_NEW.has(key)){SS_NEW.delete(key);meta.newDone=(meta.day===today()?meta.newDone:0)+1;meta.day=today();saveM()}
+if(d.srg!==undefined&&SS){const key=SS.q[SS.i],g=+d.srg;const wasNew=!cards[key]||(!cards[key].reps&&!cards[key].last);review(key,g,wasNew);
+if(wasNew&&SS_NEW.has(key)){SS_NEW.delete(key);meta.newDone=(meta.day===today()?meta.newDone:0)+1;meta.day=today();saveM();window.DAY&&DAY.inc('new')}
 if(g===0&&(SS.again[key]=(SS.again[key]||0)+1)<=3)SS.q.push(key);// 모르면 이번 세션 끝에 다시
 SS.done++;SS.i++;SS.flip=false;cardsPage();return}
 if(d.srstop){SS=null;location.hash='review';return}
 if(d.srnew){ap.ui().srsNew=+d.srnew;ap.saveUi();reviewHub();return}
 if(d.wrf){ap.ui().wrf=d.wrf;ap.saveUi();wrongPage();return}
 if(d.wrgo){const lv=ap.getLV();const qs=ap.shuffle(wrong.filter(w=>w.lv===lv&&!w.done&&(d.wrgo==='all'||w.sec===d.wrgo)));WR={qs,i:0,ok:0};wrongPage();window.scrollTo(0,0);return}
-if(d.qa!==undefined&&WR&&location.hash==='#wrong'){if(WR.answered)return;WR.answered=true;WR.pick=+d.qa;const w=WR.qs[WR.i];if(WR.pick===w.q.a){WR.ok++;w.ok++;if(w.ok>=2){w.done=true;w.doneAt=Date.now()}}else{w.ok=0;w.cnt++}saveW();try{speechSynthesis.cancel()}catch(e){}wrongPage();return}
+if(d.qa!==undefined&&WR&&location.hash==='#wrong'){if(WR.answered)return;WR.answered=true;window.DAY&&DAY.inc('wrongtry');WR.pick=+d.qa;const w=WR.qs[WR.i];if(WR.pick===w.q.a){WR.ok++;w.ok++;if(w.ok>=2){w.done=true;w.doneAt=Date.now()}}else{w.ok=0;w.cnt++}saveW();try{speechSynthesis.cancel()}catch(e){}wrongPage();return}
 if(d.reveal&&WR&&location.hash==='#wrong'){WR.reveal=1;wrongPage();return}
 if(d.qplay&&WR&&location.hash==='#wrong'){ap.playSeq(WR.qs[WR.i].q.audio);return}
 if(d.wrnext){WR.i++;WR.answered=false;WR.reveal=0;wrongPage();window.scrollTo(0,0);return}
@@ -164,6 +164,14 @@ if(d.myform){document.getElementById('myform').innerHTML=`<div class="box myf"><
 if(d.mysave){const v=id=>(document.getElementById(id).value||'').trim();if(!v('mfw'))return;MY.add({w:v('mfw'),r:v('mfr'),m:v('mfm'),ex:v('mfe'),src:'직접 추가'});mywordsPage();return}
 });
 let SS_NEW=new Set();
-window.SRS={onQuiz,addWrong,okWrong,learned,seen,reload,dueCount:()=>dueList().length,newLeft,info,cards:()=>cards};
+function startKind(k){const ap=A();let keys=[],label='';
+if(k==='due'){keys=dueList();label='오늘의 복습'}
+else if(k==='new'){keys=newList(newLeft());label='새 카드';SS_NEW=new Set(keys)}
+else if(k==='weak'){keys=ap.weakList().map(([m,id])=>m+':'+id);label='틀린 것 카드'}
+else if(k==='my'){keys=my.map(x=>myKey(x.w));label='내 단어'}
+if(!keys.length)return false;startSession(k==='due'||k==='new'?keys:ap.shuffle(keys),label);window.scrollTo(0,0);return true}
+function startWrong(){const ap=A(),lv=ap.getLV();const qs=ap.shuffle(wrong.filter(w=>w.lv===lv&&!w.done));if(!qs.length)return;WR={qs,i:0,ok:0};if(location.hash!=='#wrong')location.hash='wrong';else wrongPage()}
+
+window.SRS={start:startKind,startWrong,newMix,wrongOpen:lv=>wrong.filter(w=>w.lv===lv&&!w.done).length,todayStat:()=>meta.day===today()?{rev:meta.rev||0,newDone:meta.newDone||0}:{rev:0,newDone:0},onQuiz,addWrong,okWrong,learned,seen,reload,dueCount:()=>dueList().length,newLeft,info,cards:()=>cards};
 if(/^#(cards|wrong|mywords|review)/.test(location.hash))window.dispatchEvent(new HashChangeEvent('hashchange'));
 }

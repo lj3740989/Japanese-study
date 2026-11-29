@@ -31,7 +31,7 @@ app.innerHTML=`<h1>기사 읽기</h1><p class="lead">뉴스 형식으로 새로 
 ${days.length?days.slice(0,U.more?60:7).map((m,i)=>`<h2>${i===0?'최신 기사 · ':''}${dlabel(m.d)}</h2><div class="nlist">${m.a.map(item).join('')}${m.l.length?`<p class="sub" style="margin:6px 0 0">오늘의 실제 기사 추천 (새 탭에서 열려요. 모르는 단어는 <a href="#reader">붙여넣기 읽기 도우미</a>로)</p>`+m.l.map(litem).join(''):''}</div>`).join('')+(days.length>7&&!U.more?'<p><button class="btn ghost" data-nmore="1">지난 기사 더 보기</button></p>':''):''}
 <h2>기본 기사</h2><div class="nlist">${arts.map(item).join('')}</div>
 <div class="box" style="margin-top:16px"><b>실제 뉴스로 읽기</b>여기서 연습한 뒤에는 <a href="https://www3.nhk.or.jp/news/easy/" target="_blank" rel="noopener">NHK NEWS WEB EASY</a>(후리가나가 달린 쉬운 뉴스)를 매일 한 편씩 읽어 보세요. 모르는 단어는 <a href="#reader">붙여넣기 읽기 도우미</a>로 확인할 수 있어요.</div>`}
-function view(id){
+function view(id){if(window.DAY&&!DAY.get('nv_'+id)){DAY.inc('nv_'+id);DAY.inc('news')}
 let a=BYID[id];if(!a){const d=dayOf(id);if(!d){cur=null;return list()}app.innerHTML='<p class="lead">기사를 불러오는 중…</p>';loadDay(d).then(()=>{if(BYID[id])view(id);else list()}).catch(()=>{app.innerHTML='<p class="lead">기사를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</p>'});return}
 cur=a;ans={};
 app.innerHTML=`<p><button class="btn ghost" data-nback="1">← 기사 목록</button></p>
