@@ -61,7 +61,7 @@ const $=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fs=t=>{const n=[...t].length;return n<=1?150:n<=2?110:n<=3?84:n<=5?60:n<=8?44:30};
 const chips=(arr,sel,attr)=>arr.map((g,i)=>`<button class="chip${sel(i)?' on':''}" data-${attr}="${i}">${esc(g[0])}</button>`).join('');
-function nav(r){$('#lvsw').innerHTML=LEVELS.map(l=>`<button class="lvb${l===LV?' on':''}" data-lv="${l}">${l}</button>`).join('');$('#steps').innerHTML=[['home','홈'],...ORD().map(m=>[m,MODS[m].short]),['read','読 독해'],['news','新 기사 읽기'],['reader','✎ 붙여넣기 읽기'],['listen','聴 청해'],['res','♪ 듣기 자료'],['types','型 유형별 연습'],['mock','試 모의고사'],['review','복습'],['stats','기록']].map(([h,l])=>`<a href="#${h}"${r===h||(r==='quiz'&&Q.from===h)||(h==='review'&&['cards','wrong','mywords'].includes(r))?' class="on"':''}>${l}</a>`).join('')}
+function nav(r){$('#lvsw').innerHTML=LEVELS.map(l=>`<button class="lvb${l===LV?' on':''}" data-lv="${l}">${l}</button>`).join('');$('#steps').innerHTML=[['home','홈'],...ORD().map(m=>[m,MODS[m].short]),['verbs','活 동사 활용'],['compare','比 문법 비교'],['read','読 독해'],['news','新 기사 읽기'],['reader','✎ 붙여넣기 읽기'],['listen','聴 청해'],['res','♪ 듣기 자료'],['types','型 유형별 연습'],['mock','試 모의고사'],['review','복습'],['stats','기록']].map(([h,l])=>`<a href="#${h}"${r===h||(r==='quiz'&&Q.from===h)||(h==='review'&&['cards','wrong','mywords'].includes(r))?' class="on"':''}>${l}</a>`).join('')}
 // ---------- 홈 ----------
 function home(){
 const next=ORD().find(m=>prog(m).p<80)||ORD()[ORD().length-1];
@@ -137,6 +137,7 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a
 function quiz(){
 if(!Q.ids.length){app.innerHTML=`<div class="empty">퀴즈를 시작할 단계를 골라 주세요. <div class="row" style="justify-content:center"><a class="btn" href="#home">홈으로</a></div></div>`;return}
 const [m,id]=pick(Q.ids);Q.cur=[m,id];Q.last=m+':'+id;Q.locked=false;const M=MODS[m],x=M.by[id];
+if(Q.mode==='i'&&M.kind!=='grammar'&&window.KANA)return quizInput(m,id,M,x);
 const pairSet=(PAIRS[m]||[]).filter(p=>p[0].includes(id)).flatMap(p=>p[0]);
 const same=v=>v.ko===x.ko||v.jp===x.jp;
 const near=shuffle(pairSet.filter(k=>k!==id).map(k=>M.by[k]).filter(v=>!same(v)));
@@ -149,13 +150,32 @@ const f=Q.mode==='f',tot=Q.ids.length,done=Q.ids.filter(([a,b])=>mastery(a,b)===
 const showJp=v=>`<span class="jp" style="font-size:${Math.min(30,fs(v.jp)*.6)}px">${esc(v.jp)}</span>${M.kind==='vocab'&&v.read?`<small>${esc(v.read)}</small>`:''}`;
 const showKo=v=>`${esc(v.ko)}${M.kind==='kana'?`<small>${v.ro}</small>`:''}`;
 app.innerHTML=`<div class="quiz"><h1 style="font-size:26px">${esc(Q.label)}</h1>
-<div class="chips"><button class="chip${f?' on':''}" data-mode="f">일본어 보고 뜻 고르기</button><button class="chip${!f?' on':''}" data-mode="r">뜻 보고 일본어 고르기</button></div>
+${modeChips(M)}
 <div class="score"><span>외운 것 ${done}/${tot}</span><span>정답 ${Q.sc.c}/${Q.sc.a} · 연속 ${Q.sc.s}</span></div><div class="meter" style="margin-bottom:14px"><i style="width:${tot?done/tot*100:0}%"></i></div>
 <div class="card q pop">${f?`<span class="k jp" style="font-size:${M.kind==='grammar'?Math.min(40,fs(x.jp)):fs(x.jp)}px">${esc(x.jp)}</span>`:`<span class="k" style="font-size:${Math.max(26,Math.min(80,fs(x.ko)*.7))}px;font-weight:700">${esc(x.ko)}</span>`}</div>
 <div class="opts">${opts.map((v,i)=>`<button data-a="${esc(v.id)}">${f?showKo(v):showJp(v)}</button>`).join('')}</div>
 <div class="fb" id="fb"></div><div class="note" id="snd"></div>
 <div class="row"><a class="btn ghost" href="#${Q.from}">학습으로 돌아가기</a></div></div>`;
 }
+function modeChips(M){const md=Q.mode==='i'&&M.kind!=='grammar'?'i':Q.mode==='r'?'r':'f';return `<div class="chips"><button class="chip${md==='f'?' on':''}" data-mode="f">일본어 보고 뜻 고르기</button><button class="chip${md==='r'?' on':''}" data-mode="r">뜻 보고 일본어 고르기</button>${M.kind!=='grammar'?`<button class="chip${md==='i'?' on':''}" data-mode="i">직접 입력</button>`:''}</div>`}
+// 직접 입력 퀴즈: 단어는 뜻 → 일본어, 한자는 예시 단어 → 읽기, 가나는 글자 → 로마자
+const vars=s=>String(s||'').split(/[・/]/).map(v=>v.replace(/[～〜]/g,'').replace(/[（(][^）)]*[）)]/g,'').trim()).filter(Boolean);
+function inputSpec(M,x){if(M.kind==='kana')return{prompt:`<span class="k jp" style="font-size:${fs(x.jp)}px">${esc(x.jp)}</span>`,ask:'이 글자를 로마자로 쓰세요. (예: ka, shi)',ans:[x.jp,...vars(x.ro).map(r=>KANA.roma(r))],show:`${x.jp} = ${x.ro}`,ph:'로마자'};
+if(M.kind==='kanji'&&x.ex&&x.ex.w&&x.ex.r)return{prompt:`<span class="k jp" style="font-size:${Math.min(64,fs(x.ex.w))}px">${esc(x.ex.w)}</span><span class="sub">${esc(x.ex.k)}</span>`,ask:'이 단어의 읽기를 쓰세요.',ans:vars(x.ex.r),show:`${x.ex.w}（${x.ex.r}） ${x.ex.k} · ${x.jp}: 음 ${x.on} / 훈 ${x.kun}`,ph:'히라가나 또는 로마자'};
+const same=M.items.filter(v=>v.ko===x.ko);return{prompt:`<span class="k" style="font-size:${Math.max(26,Math.min(64,fs(x.ko)*.7))}px;font-weight:700">${esc(x.ko)}</span>`,ask:'일본어로 쓰세요. 히라가나·한자·로마자 모두 돼요.',ans:same.flatMap(v=>[...vars(v.jp),...vars(v.read)]),show:`${x.jp}${x.read?'（'+x.read+'）':''} = ${x.ko}`,ph:'예: がっこう / 学校 / gakkou'}}
+function quizInput(m,id,M,x){const sp=inputSpec(M,x);Q.isp=sp;const tot=Q.ids.length,done=Q.ids.filter(([a,b])=>mastery(a,b)===2).length;
+app.innerHTML=`<div class="quiz"><h1 style="font-size:26px">${esc(Q.label)}</h1>${modeChips(M)}
+<div class="score"><span>외운 것 ${done}/${tot}</span><span>정답 ${Q.sc.c}/${Q.sc.a} · 연속 ${Q.sc.s}</span></div><div class="meter" style="margin-bottom:14px"><i style="width:${tot?done/tot*100:0}%"></i></div>
+<div class="card q pop vq">${sp.prompt}</div><p class="qq">${sp.ask}</p>
+<form id="qif" autocomplete="off"><input class="field jp" id="qii" placeholder="${esc(sp.ph)}" lang="ja" autocapitalize="off" spellcheck="false"><div class="row"><button class="btn" type="submit">확인</button><button class="btn ghost" type="button" id="qiskip">모르겠어요</button></div></form>
+<div class="fb" id="fb"></div><div class="note" id="snd"></div>
+<div class="row"><a class="btn ghost" href="#${Q.from}">학습으로 돌아가기</a></div></div>`;
+const inp=$('#qii');inp.focus();$('#qif').onsubmit=e=>{e.preventDefault();if(Q.locked){quiz();return}if(!inp.value.trim())return;inputAnswer(inp.value)}}
+function inputAnswer(val){if(Q.locked)return;Q.locked=true;const [m,id]=Q.cur,M=MODS[m],x=M.by[id],sp=Q.isp;
+let ok=KANA.match(val,sp.ans);let other=null;if(!ok&&M.kind==='vocab'){const c=KANA.cands(val);other=M.items.find(v=>v.id!==id&&[...vars(v.jp),...vars(v.read)].map(KANA.norm).some(a=>c.includes(a)))}
+const s=S(m,id);s.a++;Q.sc.a++;if(ok){s.c++;s.w=Math.max(.25,s.w*.55);Q.sc.c++;Q.sc.s++}else{s.w=Math.min(6,s.w+2);Q.sc.s=0}
+save();window.SRS&&SRS.onQuiz(m,id,ok);DAY.inc('quiz');if(ok)DAY.inc('quizok');say(x.say);$('#qii').disabled=true;
+$('#fb').innerHTML=`<div class="box${ok?'':' tip'}"><b>${ok?'정답!':'정답'}</b><span class="jp">${esc(sp.show)}</span>${!ok&&val!=='?'?`<br>입력한 답: <span class="jp">${esc(val)}</span>${KANA.cands(val)[0]&&/[a-z]/i.test(val)?` → <span class="jp">${esc(KANA.cands(val)[0])}</span>`:''}`:''}${other?`<br><span class="jp">${esc(other.jp)}</span>은(는) 뜻이 "${esc(other.ko)}"인 다른 단어예요.`:''}</div><div class="row"><button class="btn" id="nx">다음 문제</button></div>`;$('#nx').focus()}
 function answer(btn){
 if(Q.locked)return;Q.locked=true;const [m,id]=Q.cur,M=MODS[m],x=M.by[id],pickId=btn.dataset.a,ok=pickId===id,s=S(m,id);
 s.a++;Q.sc.a++;if(ok){s.c++;s.w=Math.max(.25,s.w*.55);Q.sc.c++;Q.sc.s++}else{s.w=Math.min(6,s.w+2);Q.sc.s=0}
@@ -365,10 +385,10 @@ app.innerHTML=`<h1>듣기 자료</h1><p class="lead">이 사이트의 청해는 
 }
 // ---------- 라우터 ----------
 function route(){
-const r=(location.hash||'#home').slice(1).split('/')[0];const v=MODS[r]?r:['home','quiz','review','read','listen','mock','types','res','news','reader','cards','wrong','mywords','stats'].includes(r)?r:'home';
+const r=(location.hash||'#home').slice(1).split('/')[0];const v=MODS[r]?r:['home','quiz','review','read','listen','mock','types','res','news','reader','cards','wrong','mywords','stats','verbs','compare'].includes(r)?r:'home';
 if(MODS[v]){const ml=MODS[v].lv||'N5';if(ml!==LV&&LVD[ml]){LV=ml;ui.lv=LV;saveUi()}}
 nav(v);
-if(v!=='mock')MK=null;if(v!=='types')DR=null;if(v==='home')home();else if(v==='quiz')quiz();else if(v==='review')review();else if(v==='read')read();else if(v==='listen')listen();else if(v==='mock')mock();else if(v==='types')types();else if(v==='res')res();else if(v==='news'){window.newsPage?newsPage():home()}else if(v==='reader'){window.readerPage?readerPage():home()}else if(v==='cards'){window.cardsPage?cardsPage():home()}else if(v==='wrong'){window.wrongPage?wrongPage():home()}else if(v==='mywords'){window.mywordsPage?mywordsPage():home()}else if(v==='stats'){window.statsPage?statsPage():home()}else if(MODS[v].kind==='kana')kana(v);else ({vocab,kanji,grammar})[MODS[v].kind](v);
+if(v!=='mock')MK=null;if(v!=='types')DR=null;if(v==='home')home();else if(v==='quiz')quiz();else if(v==='review')review();else if(v==='read')read();else if(v==='listen')listen();else if(v==='mock')mock();else if(v==='types')types();else if(v==='res')res();else if(v==='news'){window.newsPage?newsPage():home()}else if(v==='reader'){window.readerPage?readerPage():home()}else if(v==='cards'){window.cardsPage?cardsPage():home()}else if(v==='wrong'){window.wrongPage?wrongPage():home()}else if(v==='mywords'){window.mywordsPage?mywordsPage():home()}else if(v==='stats'){window.statsPage?statsPage():home()}else if(v==='verbs'){window.verbsPage?verbsPage():home()}else if(v==='compare'){window.comparePage?comparePage():home()}else if(MODS[v].kind==='kana')kana(v);else ({vocab,kanji,grammar})[MODS[v].kind](v);
 }
 window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
 app.addEventListener('click',e=>{
@@ -412,6 +432,7 @@ if(d.kk){ui[r].sel=d.kk;saveUi();kanji(r);say(MODS[r].by[d.kk].say);return}
 if(d.gg!==undefined){ui[r].g=+d.gg;saveUi();grammar(r);return}
 if(d.mode){Q.mode=d.mode;quiz();return}
 if(t.id==='nx'){quiz();return}
+if(t.id==='qiskip'){inputAnswer('?');return}
 if(t.id==='rv'){startQuiz(null,weakList(),'약한 것 복습','review');return}
 if(t.id==='exp'){save();saveUi();const all={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^(kaidan-|jp_)/.test(k))all[k]=localStorage.getItem(k)}}catch(e){}const code='KAIDAN2:'+btoa(unescape(encodeURIComponent(JSON.stringify({v:2,all}))));$('#xbox').innerHTML=`<textarea class="code" readonly id="xcode">${esc(code)}</textarea><div class="row"><button class="btn" id="xcopy">복사하기</button></div><p class="note" id="xmsg">이 코드를 다른 기기의 "기록 코드 붙여 넣기"에 넣으세요. 메모 앱이나 나에게 보내는 메시지로 옮기면 편해요.</p>`;return}
 if(t.id==='xcopy'){const ta=$('#xcode');ta.select();const ok=()=>$('#xmsg').textContent='복사했어요.';try{navigator.clipboard.writeText(ta.value).then(ok,()=>{try{document.execCommand('copy');ok()}catch(e){$('#xmsg').textContent='자동 복사가 안 돼요. 코드를 길게 눌러 직접 복사해 주세요.'}})}catch(e){try{document.execCommand('copy');ok()}catch(e2){}}return}
