@@ -6,7 +6,7 @@ const SEC={v:'어휘',g:'문법',r:'독해',l:'청해'};
 const PASS=.66;
 // 단계마다: 어휘 3(한자 읽기 2 + 문맥 1), 문법 3, 독해 1, 청해 2
 const PLANS={quick:[['v','kanjiyomi',2],['v','bunmyaku',1],['g','keishiki',3],['r','tanbun',1],['l',['kadai','sokuji'],1],['l',['point','sokuji'],1]],
- precise:[['v','kanjiyomi',2],['v','hyoki',1],['v','bunmyaku',1],['v','iikae',1],['g','keishiki',4],['g','narabe',1],['r','tanbun',2],['r','chubun',1],['l','kadai',2],['l',['point','sokuji'],2],['l','sokuji',1]]};
+ precise:[['v','kanjiyomi',2],['v','hyoki',1,'iikae'],['v','bunmyaku',1],['v','iikae',1],['g','keishiki',4],['g','narabe',1],['r','tanbun',2],['r','chubun',1],['l','kadai',2],['l',['point','sokuji'],2],['l','sokuji',1]]};
 // 판정이 애매할 때 더 푸는 확인 문제 6개
 const EXTRA=[['v','kanjiyomi',1],['v','bunmyaku',1],['g','keishiki',2],['r','tanbun',1],['l',['kadai','point'],1]];
 // 정답률의 80% 신뢰 범위(윌슨 구간). 문제 수가 적을수록 범위가 넓어요.
@@ -17,7 +17,7 @@ function pick(lv,k,n){const ks=Array.isArray(k)?k:[k];const seen=new Set(A().ui(
   for(const kk of ks){const g=(A().groupsAt(lv,kk)||[]).map(grp=>grp[0]).filter(q=>q&&!T.used.has(sig(q)));if(!g.length)continue;
     // 전에 진단에서 본 문제는 뒤로 미뤄요
     const s=A().shuffle(g).sort((a,b)=>seen.has(sig(a))-seen.has(sig(b))).slice(0,n);s.forEach(q=>T.used.add(sig(q)));return s}return[]}
-function build(lv,plan){const qs=[];for(const[s,k,n]of (plan||PLANS[T.mode])){if(s==='l'&&T.nosound)continue;pick(lv,k,n).forEach(q=>qs.push({...q,sec:s,lv}))}return A().shuffle(qs.filter(q=>q.sec!=='r')).concat(qs.filter(q=>q.sec==='r'))}
+function build(lv,plan){const qs=[];for(const[s,k,n,fb]of (plan||PLANS[T.mode])){if(s==='l'&&T.nosound)continue;let got=pick(lv,k,n);if(got.length<n&&fb)got=got.concat(pick(lv,fb,n-got.length).filter(q=>!qs.some(x=>x.q===q.q)));got.forEach(q=>qs.push({...q,sec:s,lv}))}const u=new Set();for(let i=qs.length-1;i>=0;i--){const key=String(qs[i].q)+'|'+qs[i].o.join('|');if(u.has(key))qs.splice(i,1);else u.add(key)}return A().shuffle(qs.filter(q=>q.sec!=='r')).concat(qs.filter(q=>q.sec==='r'))}
 function start(nosound,mode){T={nosound,mode:mode||'quick',lv:0,qs:[],k:0,ans:null,res:{},ext:{},used:new Set()};T.qs=build(LVO[0]);location.hash='diag/test';if((location.hash||'')==='#diag/test')page()}
 function acc(r){return r&&r.n?r.c/r.n:0}
 function lvCN(lv){const R=T.res[lv]||{};let c=0,n=0;for(const s in R){c+=R[s].c;n+=R[s].n}return[c,n]}
