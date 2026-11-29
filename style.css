@@ -330,3 +330,18 @@ a.nwi{text-decoration:none}
 .scrow{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--paper)}
 .scrow .jp{font-size:17px;line-height:1.8}
 .sgr .btn{flex:1}
+/* 레벨 진단 */
+.dgbar{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 0 14px}
+.dgbar i{display:block;height:100%;background:var(--red)}
+.dgbar.big{height:12px;margin:0;flex:1}
+.dgbar i.ok{background:var(--ok)}
+.dgres{display:flex;justify-content:center;margin:8px 0 6px}
+.dgrec{display:flex;flex-direction:column;align-items:center;gap:4px;border:2px solid var(--red);border-radius:18px;padding:16px 24px;background:var(--paper);text-align:center}
+.dgrec b{font-size:44px;line-height:1.1;color:var(--red)}
+.dgtbl .dgr{display:flex;gap:10px;align-items:center;margin-top:10px}
+.dgtbl .dgr b{width:34px}
+.dgtbl .dgr span{width:44px;text-align:right;font-weight:700}
+.dgsec{display:flex;flex-wrap:wrap;gap:6px 12px;margin:4px 0 0 44px;color:var(--sub);font-size:13px}
+.dghist{display:flex;flex-direction:column;gap:6px}
+.dgrow{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--paper)}
+.dgcta{border-color:var(--red)}
