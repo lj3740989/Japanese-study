@@ -17,6 +17,7 @@ const MERGE={
 'kaidan-my':(a,b)=>{const m=new Map();for(const x of [...(a||[]),...(b||[])]){const y=m.get(x.w);m.set(x.w,y?maxBy(y,x,z=>z.d||0):x)}return [...m.values()].sort((p,q)=>(q.d||0)-(p.d||0))},
 'kaidan-log':(a,b)=>{const o={...a};for(const d in b){o[d]={...(o[d]||{})};for(const k in b[d])o[d][k]=Math.max(o[d][k]||0,b[d][k])}return o},
 'kaidan-acc':(a,b)=>{const o={...a};for(const lv in b){o[lv]={...(o[lv]||{})};for(const s in b[lv])o[lv][s]=maxBy(o[lv][s],b[lv][s],x=>x.t||0)}return o},
+'kaidan-cvlog':(a,b)=>{const m=new Map();[...(a||[]),...(b||[])].forEach(x=>m.set(x.sid,x));return [...m.values()].sort((p,q)=>q.d-p.d).slice(0,100)},
 'kaidan-res':(a,b)=>{const o={...a};for(const k in b)o[k]=o[k]||b[k];return o},
 'jp_news':(a,b)=>({...b,...a,done:{...(b.done||{}),...(a.done||{})}}),
 'kaidan-ui':(a,b)=>{const o={...b,...a};// 설정은 지금 기기 것을 그대로 두고, 점수·기록만 합쳐요
@@ -44,6 +45,7 @@ const SCOPES=[
 ['wrong','오답노트','틀린 문제 목록',['kaidan-wrong'],true],
 ['stats','학습 기록·통계','날짜별 학습량, 영역별 정답률',['kaidan-log','kaidan-acc'],true],
 ['scores','점수 기록','모의고사 응시 기록, 유형별 점수, 회화 완료, 독해·청해 완료 표시, 듣기 자료 표시',['kaidan-res'],true],
+['cvlog','회화 기록·녹음','회화에서 한 대답 기록과 이 기기에 보관한 녹음',['kaidan-cvlog'],false],
 ['news','기사 읽기 기록','읽은 기사 표시',['jp_news'],false],
 ['my','내 단어장','직접 저장한 단어',['kaidan-my'],false],
 ['set','설정','레벨, 하루 목표, 음성 속도, 표시 설정',[],false]];
@@ -54,6 +56,7 @@ function reset(sel){const u=J(localStorage.getItem('kaidan-ui'))||{};let keys=[]
   if(sel.includes('learn')&&!sel.includes('scores')&&st0){const keep={};for(const k in st0)if(/^(read|listen)/.test(k))keep[k]=st0[k];localStorage.setItem('kaidan-st',JSON.stringify(keep))}
   if(sel.includes('scores')){for(const k of Object.keys(u))if(SCORE_KEY(k))delete u[k];const st=J(localStorage.getItem('kaidan-st'));if(st){for(const k of Object.keys(st))if(/^(read|listen)/.test(k))delete st[k];localStorage.setItem('kaidan-st',JSON.stringify(st))}}
   if(sel.includes('set')){const keep={};for(const k in u)if(SCORE_KEY(k)||k==='lastBackup')keep[k]=u[k];localStorage.setItem('kaidan-ui',JSON.stringify(keep))}else localStorage.setItem('kaidan-ui',JSON.stringify(u));
+  if(sel.includes('cvlog')){try{indexedDB.deleteDatabase('kaidan-audio')}catch(e){}}
   return true}catch(e){write(before,true);return false}}
 // ---------- 화면 ----------
 let MODE=null;// 'code' | 'import' | 'reset'

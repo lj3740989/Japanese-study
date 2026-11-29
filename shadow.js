@@ -24,7 +24,7 @@ const VOW={'あ':'あ','か':'あ','さ':'あ','た':'あ','な':'あ','は':'�
 function canon(h){let o='';for(const c of h){if(c==='ー'){const v=VOW[o.slice(-1)];o+=v||''}else o+=c}return o.replace(/([おこそとのほもよろごぞどぼぽょ])う/g,'$1お').replace(/([えけせてねへめれげぜでべぺ])い/g,'$1え').replace(/を/g,'お').replace(/ぢ/g,'じ').replace(/づ/g,'ず')}
 const k2h=s=>window.KANA?KANA.k2h(s):s;
 function prons(text){const TK=window.__TK;if(!TK)return null;return TK.tokenize(String(plain(text)).replace(/[、。！？!?,.・「」『』（）()\s　…～〜-]/g,'')).map(t=>({s:t.surface_form,p:canon(k2h(t.pronunciation&&t.pronunciation!=='*'?t.pronunciation:(t.reading&&t.reading!=='*'?t.reading:t.surface_form)))}))}
-async function ready(onWait){if(window.__TK)return true;if(!window.loadTokenizer)return false;try{if(!(window.tokenizerReady&&tokenizerReady())&&onWait)onWait();window.__TK=await loadTokenizer();return true}catch(e){return false}}
+async function ready(onWait){if(window.__TK)return true;if(!window.loadTokenizer)return false;try{if(!(window.tokenizerReady&&tokenizerReady())&&onWait)onWait();window.__TK=await Promise.race([loadTokenizer(),new Promise((_,r)=>setTimeout(()=>r('timeout'),90000))]);return true}catch(e){return false}}
 function simP(target,heard){const a=prons(target),b=prons(heard);if(!a||!b)return sim(target,heard);const x=a.map(t=>t.p).join(''),y=b.map(t=>t.p).join('');if(!x||!y)return 0;return lcs(x,y)/Math.max(x.length,y.length)}
 // 원문 단어별로 발음이 얼마나 들렸는지 표시해요(80% 미만이면 빨간색, 촉음·장음 하나 빠져도 표시돼요)
 function markP(target,heard){const a=prons(target),b=prons(heard);if(!a||!b)return markTarget(target,heard);const T=[],own=[];a.forEach((t,i)=>{for(const c of t.p){T.push(c);own.push(i)}});const H=[...b.map(t=>t.p).join('')];
@@ -38,7 +38,8 @@ const srMsg=e=>SRMSG[e]||'음성 인식이 중간에 멈췄어요. 다시 시도
 let REC=null;// {mr,chunks,stream}
 async function recStart(){if(!navigator.mediaDevices||!window.MediaRecorder)throw'unsupported';const stream=await navigator.mediaDevices.getUserMedia({audio:true});const mr=new MediaRecorder(stream);const chunks=[];mr.ondataavailable=e=>chunks.push(e.data);REC={mr,chunks,stream};mr.start()}
 function recStop(){return new Promise(res=>{if(!REC)return res(null);const{mr,chunks,stream}=REC;mr.onstop=()=>{stream.getTracks().forEach(t=>t.stop());const url=URL.createObjectURL(new Blob(chunks,{type:mr.mimeType||'audio/webm'}));REC=null;res(url)};mr.stop()})}
-window.SPEECH={supported:!!SR,canRecord:!!(navigator.mediaDevices&&window.MediaRecorder),recognize,sim:(a,b)=>window.__TK?simP(a,b):sim(a,b),markTarget:(a,b)=>window.__TK?markP(a,b):markTarget(a,b),ready,canon,prons,srMsg,recStart,recStop};
+function recStopBlob(){return new Promise(res=>{if(!REC)return res(null);const{mr,chunks,stream}=REC;mr.onstop=()=>{stream.getTracks().forEach(t=>t.stop());REC=null;res(new Blob(chunks,{type:mr.mimeType||'audio/webm'}))};try{mr.stop()}catch(e){REC=null;res(null)}})}
+window.SPEECH={supported:!!SR,recStopBlob,canRecord:!!(navigator.mediaDevices&&window.MediaRecorder),recognize,sim:(a,b)=>window.__TK?simP(a,b):sim(a,b),markTarget:(a,b)=>window.__TK?markP(a,b):markTarget(a,b),ready,canon,prons,srMsg,recStart,recStop};
 
 // ---------- 쉐도잉 화면 ----------
 let SH=null;let myUrls={};

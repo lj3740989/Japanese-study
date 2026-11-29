@@ -251,3 +251,4 @@ a.nwi{text-decoration:none}
 .opts button.sel{border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,var(--paper))}
 #mktime.low{color:var(--red);font-weight:700}
 .mknav{display:grid;grid-template-columns:auto 1fr 1fr auto}.mknav .btn{padding:8px 8px;font-size:13px;white-space:nowrap;justify-content:center}
+.cvlog summary .sub{margin-left:4px}.cvlog .wi{margin-bottom:6px}

@@ -201,7 +201,7 @@ sys.path.insert(0,HERE)
 from news_build import conv
 import fugashi
 TG=fugashi.Tagger()
-LFIX=[('一{いち}日{にち}三{さん}回{かい}','一日{いちにち}三回{さんかい}'),('三{さん}回{かい}','三回{さんかい}'),('風{ふう}','風{かぜ}'),('お兄{あに}さん','お兄{にい}さん'),('お母{はは}さん','お母{かあ}さん'),('何時{なんどき}','何時{なんじ}'),('御{ご}社{しゃ}','御社{おんしゃ}'),('角{かく}','角{かど}')]
+LFIX=[('辛{つら}さ','辛{から}さ'),('辛{つら}い','辛{から}い'),('一{いち}日{にち}三{さん}回{かい}','一日{いちにち}三回{さんかい}'),('三{さん}回{かい}','三回{さんかい}'),('風{ふう}','風{かぜ}'),('お兄{あに}さん','お兄{にい}さん'),('お母{はは}さん','お母{かあ}さん'),('何時{なんどき}','何時{なんじ}'),('御{ご}社{しゃ}','御社{おんしゃ}'),('角{かく}','角{かど}')]
 def jp(s):
     o=conv(s)
     for a,b in LFIX:o=o.replace(a,b)
@@ -225,8 +225,9 @@ def from_json(x):
     L=[]
     for l in x['L']:
         if l['s']=='n':L.append(('n',l['jp'],l['ko'])+((l['v'],l['who']) if l.get('v') else ()))
+        elif l['s']=='j':continue
         else:L.append(('m',l['ask'],[(o['jp'],o['ko'],o.get('why') or None) for o in l['o']]))
-    return dict(id=x['id'],lv=x['lv'],t=x['t'],sit=x['sit'],me=x['me'],npc=x['npc'],v=x['v'],key=[tuple(k) for k in x['key']],L=L)
+    return dict(id=x['id'],lv=x['lv'],t=x['t'],sit=x['sit'],me=x['me'],npc=x['npc'],v=x['v'],key=[tuple(k) for k in x['key']],L=L,raw=x['L'])
 for f in sorted(glob.glob(os.path.join(HERE,'conv_src','*.json'))):
     for x in json.load(open(f,encoding='utf-8')):C.append(from_json(x))
 def check():
@@ -250,6 +251,14 @@ def check():
                 if len(l[2])<3:err.append(p+' 보기는 3개 이상: '+l[1])
                 if l[2][0][2] is not None:err.append(p+' 첫 번째 보기는 정답이어야 해요: '+l[1])
                 if len({o[0] for o in l[2]})!=len(l[2]):err.append(p+' 같은 보기 중복: '+l[1])
+        # 갈림길: go가 가리키는 lab이 있어야 해요
+        if c.get('raw'):
+            labs={l.get('lab') for l in c['raw'] if l.get('lab')}|{'END'}
+            for l in c['raw']:
+                gos=[l['go']] if l['s']=='j' else [o.get('go') for o in l.get('o',[])]
+                for g in gos:
+                    if g and g not in labs:err.append(p+f' 갈림길 {g} 없음')
+                if l['s']=='m' and any(o.get('go') and o.get('why') for o in l['o']):err.append(p+' 틀린 보기에는 go를 넣지 않아요')
     return err
 if '--check' in sys.argv or True:
     e=check()
@@ -259,6 +268,21 @@ res=[]
 for c in C:
     sp=c['lv'] in ('N5','N4')
     o=dict(id=c['id'],lv=c['lv'],t=c['t'],sit=c['sit'],me=c['me'],npc=c['npc'],v=c['v'],key=[[jp(a),b] for a,b in c['key']],L=[])
+    if c.get('raw'):
+        for l in c['raw']:
+            if l['s']=='j':o['L'].append(dict(s='j',go=l['go']));continue
+            if l['s']=='n':
+                d=dict(s='n',jp=jp(l['jp']),ko=l['ko'])
+                for k in ('v','who','lab'):
+                    if l.get(k):d[k]=l[k]
+                o['L'].append(d)
+            else:
+                opts=[dict(jp=jp(x['jp']),ko=x['ko'],ok=not x.get('why'),why=x.get('why') or '',**({'go':x['go']} if x.get('go') else {})) for x in l['o']]
+                d=dict(s='m',ask=l['ask'],o=opts,tok=chunks(l['o'][0]['jp'],sp))
+                if l.get('lab'):d['lab']=l['lab']
+                o['L'].append(d)
+        if any(l.get('lab') for l in c['raw']):o['br']=1
+        res.append(o);continue
     for x in c['L']:
         if x[0]=='n':
             d=dict(s='n',jp=jp(x[1]),ko=x[2])
