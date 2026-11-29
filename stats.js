@@ -28,7 +28,7 @@ ${items.length?`<div class="pl">${items.map(x=>`<button class="pli${x.done?' don
 // ---------- 학습 기록 ----------
 const pct=(c,t)=>t?Math.round(c/t*100):null;
 function streak(log){let n=0;const d=new Date();const act=k=>{const o=log[k];return o&&Object.values(o).some(v=>v>0)};if(!act(DAY.tday(d)))d.setDate(d.getDate()-1);while(act(DAY.tday(d))){n++;d.setDate(d.getDate()-1)}return n}
-const sum=o=>o?['card','new','quiz','drill','read','listen','wrongtry','news','conv','verb'].reduce((a,k)=>a+(o[k]||0),0):0;
+const sum=o=>o?['card','new','quiz','drill','read','listen','wrongtry','news','conv','verb','speak'].reduce((a,k)=>a+(o[k]||0),0):0;
 function barChart(days,log){const W=640,H=120,pd=18,n=days.length,bw=(W-pd*2)/n,vals=days.map(k=>sum(log[k])),mx=Math.max(4,...vals);
 return `<svg class="chart" viewBox="0 0 ${W} ${H+20}" role="img" aria-label="최근 ${n}일 학습량"><line x1="${pd}" y1="${H}" x2="${W-pd}" y2="${H}" class="ax"/>${vals.map((v,i)=>{const h=v/mx*(H-10),x=pd+i*bw+1;const k=days[i];const lab=+k.slice(8);return`<g><title>${k.slice(5).replace('-','/')} · ${v}개</title><rect x="${x}" y="0" width="${bw-2}" height="${H}" fill="transparent"/>${v?`<path d="M${x},${H} v${-Math.max(0,h-4)} q0,-4 4,-4 h${Math.max(0,bw-10)} q4,0 4,4 v${Math.max(0,h-4)} z" class="bar"/>`:''}${i%5===0||i===n-1?`<text x="${x+bw/2-1}" y="${H+15}" text-anchor="middle">${lab}</text>`:''}</g>`}).join('')}</svg>`}
 function lineChart(h,pass){const W=640,H=150,pd=30;if(!h.length)return'';const n=h.length,xs=i=>n===1?W/2:pd+i*(W-pd*2)/(n-1),ys=v=>H-v/180*(H-12);

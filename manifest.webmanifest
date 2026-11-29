@@ -1,0 +1,16 @@
+{
+  "name": "일본어 계단 · 왕초보부터 N2",
+  "short_name": "일본어 계단",
+  "description": "한국어 화자를 위한 일본어 학습: 가나부터 N2까지 단어·한자·문법·청해·회화·모의고사",
+  "lang": "ko",
+  "start_url": "./#home",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f1e7",
+  "theme_color": "#c4362b",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

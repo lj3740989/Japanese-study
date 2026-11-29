@@ -61,8 +61,19 @@ const $=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fs=t=>{const n=[...t].length;return n<=1?150:n<=2?110:n<=3?84:n<=5?60:n<=8?44:30};
 const chips=(arr,sel,attr)=>arr.map((g,i)=>`<button class="chip${sel(i)?' on':''}" data-${attr}="${i}">${esc(g[0])}</button>`).join('');
-function nav(r){$('#lvsw').innerHTML=LEVELS.map(l=>`<button class="lvb${l===LV?' on':''}" data-lv="${l}">${l}</button>`).join('');$('#steps').innerHTML=[['home','홈'],...ORD().map(m=>[m,MODS[m].short]),['verbs','活 동사 활용'],['compare','比 문법 비교'],['conv','話 회화'],['read','読 독해'],['news','新 기사 읽기'],['reader','✎ 붙여넣기 읽기'],['listen','聴 청해'],['res','♪ 듣기 자료'],['types','型 유형별 연습'],['mock','試 모의고사'],['review','복습'],['stats','기록']].map(([h,l])=>`<a href="#${h}"${r===h||(r==='quiz'&&Q.from===h)||(h==='review'&&['cards','wrong','mywords'].includes(r))?' class="on"':''}>${l}</a>`).join('')}
+function nav(r){$('#lvsw').innerHTML=LEVELS.map(l=>`<button class="lvb${l===LV?' on':''}" data-lv="${l}">${l}</button>`).join('');$('#steps').innerHTML=[['home','홈'],...ORD().map(m=>[m,MODS[m].short]),['verbs','活 동사 활용'],['compare','比 문법 비교'],['conv','話 회화'],['shadow','影 쉐도잉'],['read','読 독해'],['news','新 기사 읽기'],['reader','✎ 붙여넣기 읽기'],['listen','聴 청해'],['res','♪ 듣기 자료'],['types','型 유형별 연습'],['mock','試 모의고사'],['review','복습'],['stats','기록']].map(([h,l])=>`<a href="#${h}"${r===h||(r==='quiz'&&Q.from===h)||(h==='review'&&['cards','wrong','mywords'].includes(r))?' class="on"':''}>${l}</a>`).join('');tabs(r)}
+// 휴대폰 하단 탭: 홈 · 학습 · 시험 · 복습 · 기록
+const TABG=r=>r==='home'?'home':['types','mock','wrong','exam'].includes(r)?'exam':['review','cards','mywords'].includes(r)?'review':r==='stats'?'stats':'learn';
+function tabs(r){const t=document.getElementById('tabs');if(!t)return;const g=TABG(r);t.innerHTML=[['home','⌂','홈'],['learn','学','학습'],['exam','試','시험'],['review','↻','복습'],['stats','▤','기록']].map(([h,i,l])=>`<a href="#${h}"${g===h?' class="on"':''}><b>${i}</b><span>${l}</span>${h==='review'&&window.SRS&&SRS.dueCount()?`<em>${SRS.dueCount()}</em>`:''}</a>`).join('')}
+function catPage(kind){const L=kind==='exam'?[['types','型','시험 유형별 연습','실제 시험 유형을 하나씩 연습'],['mock','試','실전 모의고사','빠른 모의고사 · 실전 모드(제한 시간)'],['wrong','✗','오답노트','틀린 문제 다시 풀기'],['stats','▤','학습 기록','영역별 정답률 · 모의고사 점수 변화']]
+:[...ORD().map(m=>{const p=prog(m);return[m,MODS[m].short.split(' ')[0],MODS[m].name,`${p.d}/${p.t} 외움`]}),['verbs','活','동사 활용 훈련','ます형·て형·가능형… 직접 써서 연습'],['compare','比','헷갈리는 문법 비교','は/が, ために/ように…'],['conv','話','상황별 회화','역할극 · 실전 회화 · 받아쓰기'],['shadow','影','쉐도잉 · 말하기','따라 말하기 · 녹음 · 음성 인식'],['read','読','독해','짧은 글 읽고 문제 풀기'],['listen','聴','청해','대화 듣고 문제 풀기'],['news','新','기사 읽기','매일 새 기사'],['reader','✎','붙여넣기 읽기','원하는 글에 후리가나·뜻'],['res','♪','듣기 자료','진짜 사람 목소리'],['search','⌕','검색','단어·한자·문법·예문 찾기']];
+app.innerHTML=`<h1>${kind==='exam'?'시험 대비':LV+' 학습'}</h1><div class="path">${L.map(([h,i,n,d])=>`<a class="step" href="#${h}"><span class="n jp">${i}</span><span><span class="h3">${esc(n)}</span><span class="p">${esc(d)}</span></span><span class="pct"></span></a>`).join('')}</div>`}
 // ---------- 홈 ----------
+// 홈 화면에 앱처럼 설치하기 (PWA)
+let INSTALL=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL=e;if(location.hash==='#home'||!location.hash)route()});
+const standalone=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone}catch(e){return false}};
+function installHtml(){if(standalone()||ui.noInstall)return'';const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);if(!INSTALL&&!ios)return'';
+return`<div class="box inst"><b>앱처럼 쓰기</b>${INSTALL?'홈 화면에 설치하면 앱처럼 바로 열 수 있고, 한 번 본 내용은 인터넷 없이도 볼 수 있어요.<div class="row"><button class="btn" id="inst">홈 화면에 설치</button><button class="btn ghost" id="noinst">닫기</button></div>':'Safari 아래쪽의 공유 버튼(□↑) → "홈 화면에 추가"를 누르면 앱처럼 쓸 수 있어요.<div class="row"><button class="btn ghost" id="noinst">닫기</button></div>'}</div>`}
 function home(){
 const next=ORD().find(m=>prog(m).p<80)||ORD()[ORD().length-1];
 const weak=weakList().length;
@@ -72,10 +83,10 @@ const svg=`<svg viewBox="0 0 420 340" role="img" aria-label="히라가나에서 
 ${blocks.map(([t,i])=>{const n=blocks.length,gw=378/n,bw=Math.min(gw-4,90),x=14+i*gw,h=50+i*(225/Math.max(1,n-1))*(n>1?1:0),y=320-h,p=prog(ORD()[i]).p;return`<g><rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="6" fill="url(#sh)" stroke="var(--line)"/><rect x="${x}" y="${y}" width="${bw}" height="6" rx="3" fill="${p>=80?'var(--ok)':i===ORD().indexOf(next)?'var(--red)':'var(--line)'}"/><text x="${x+bw/2}" y="${y+Math.min(40,h-10)}" text-anchor="middle" font-size="${t.length>1?20:h<50?24:28}" font-family="Klee One,serif" font-weight="600" fill="var(--ink)">${t}</text></g>`}).join('')}
 <g transform="translate(${(()=>{const n=blocks.length,gw=378/n,i=ORD().indexOf(next);return 14+i*gw+Math.min(gw-4,90)/2})()},${(()=>{const n=blocks.length,i=ORD().indexOf(next);return 320-(50+i*(225/Math.max(1,n-1))*(n>1?1:0))-22})()})"><circle r="13" fill="var(--red)"/><text y="5" text-anchor="middle" font-size="13" fill="#fff" font-weight="700">나</text></g>
 <text x="392" y="22" text-anchor="end" font-size="15" fill="var(--sub)">${LV} 합격</text></svg>`;
-app.innerHTML=`<section class="hero"><div><h1>${LVNOTE[LV]}</h1>
+app.innerHTML=`${window.planHtml?planHtml():''}${installHtml()}<section class="hero"><div><h1>${LVNOTE[LV]}</h1>
 <p class="lead">한국어로 설명하고, 한국 한자음과 연결해서 외워요. 틀린 문제는 더 자주, 맞힌 문제는 덜 나와요.</p>
 <div class="row"><a class="btn" href="#${next}">이어서 하기: ${MODS[next].name}</a>${window.SRS&&SRS.dueCount()?`<a class="btn ghost" href="#review">오늘의 복습 ${SRS.dueCount()}장</a>`:weak?`<a class="btn ghost" href="#review">약한 것 복습 ${weak}개</a>`:''}</div></div>
-<div class="stairs">${svg}</div></section>${window.planHtml?planHtml():''}
+<div class="stairs">${svg}</div></section>
 <h2>학습 순서</h2><div class="path">${ORD().map((m,i)=>{const p=prog(m);return`<a class="step${p.p>=80?' done':''}" href="#${m}"><span class="n">${p.p>=80?'✓':i+1}</span><span><h3>${MODS[m].name}</h3><p>${MODS[m].desc}</p><span class="meter"><i style="width:${p.p}%"></i></span></span><span class="pct">${p.d}/${p.t} 외움</span></a>`}).join('')}</div>
 <h2>실전 연습</h2><div class="path">${[['read','독해',`짧은 글 ${D().READING.length}개를 읽고 문제 풀기`,pdone(PK('read'),D().READING.length)],['listen','청해',`대화 ${D().LISTEN.length}개를 듣고 문제 풀기`,pdone(PK('listen'),D().LISTEN.length)],['types','시험 유형별 연습','실제 시험의 13가지 유형을 하나씩 연습',null],['mock','실전 모의고사','시험 형식으로 풀고 합격 가능성 확인',null]].map(([h,n,d,p],i)=>`<a class="step${p&&p.d===p.t?' done':''}" href="#${h}"><span class="n">${p&&p.d===p.t?'✓':i+8}</span><span><h3>${n}</h3><p>${d}</p>${p?`<span class="meter"><i style="width:${p.d/p.t*100}%"></i></span>`:''}</span><span class="pct">${p?`${p.d}/${p.t} 완료`:h==='types'?'':ui[MB()]!=null?`최고 ${ui[MB()]}점`:'아직 안 봄'}</span></a>`).join('')}</div>
 <div class="box" style="margin-top:20px"><b>이 사이트 쓰는 법</b>각 단계에서 배우기 → 퀴즈를 풀고, 매일 복습 메뉴의 "오늘의 카드"를 하세요. 날짜 간격을 두고 여러 번 맞혀서 다음 복습이 1주 이상 뒤로 잡히면 "외움"으로 표시돼요. 같은 날 여러 번 맞힌 것만으로는 외움이 되지 않아요. 80% 이상 외우면 다음 단계로 넘어가도 좋아요. 7단계까지 끝나면 독해·청해를 풀고, 모의고사에서 합격선을 여유 있게 넘으면 N5 준비 완료예요.</div>`;
@@ -385,10 +396,10 @@ app.innerHTML=`<h1>듣기 자료</h1><p class="lead">이 사이트의 청해는 
 }
 // ---------- 라우터 ----------
 function route(){
-const r=(location.hash||'#home').slice(1).split('/')[0];const v=MODS[r]?r:['home','quiz','review','read','listen','mock','types','res','news','reader','cards','wrong','mywords','stats','verbs','compare','conv'].includes(r)?r:'home';
+const r=(location.hash||'#home').slice(1).split('/')[0];const v=MODS[r]?r:['home','quiz','review','read','listen','mock','types','res','news','reader','cards','wrong','mywords','stats','verbs','compare','conv','shadow','search','learn','exam'].includes(r)?r:'home';
 if(MODS[v]){const ml=MODS[v].lv||'N5';if(ml!==LV&&LVD[ml]){LV=ml;ui.lv=LV;saveUi()}}
 nav(v);
-if(v!=='mock')MK=null;if(v!=='types')DR=null;if(v==='home')home();else if(v==='quiz')quiz();else if(v==='review')review();else if(v==='read')read();else if(v==='listen')listen();else if(v==='mock')mock();else if(v==='types')types();else if(v==='res')res();else if(v==='news'){window.newsPage?newsPage():home()}else if(v==='reader'){window.readerPage?readerPage():home()}else if(v==='cards'){window.cardsPage?cardsPage():home()}else if(v==='wrong'){window.wrongPage?wrongPage():home()}else if(v==='mywords'){window.mywordsPage?mywordsPage():home()}else if(v==='stats'){window.statsPage?statsPage():home()}else if(v==='verbs'){window.verbsPage?verbsPage():home()}else if(v==='compare'){window.comparePage?comparePage():home()}else if(v==='conv'){window.convPage?convPage():home()}else if(MODS[v].kind==='kana')kana(v);else ({vocab,kanji,grammar})[MODS[v].kind](v);
+if(v!=='mock')MK=null;if(v!=='types')DR=null;if(v==='home')home();else if(v==='quiz')quiz();else if(v==='review')review();else if(v==='read')read();else if(v==='listen')listen();else if(v==='mock')mock();else if(v==='types')types();else if(v==='res')res();else if(v==='news'){window.newsPage?newsPage():home()}else if(v==='reader'){window.readerPage?readerPage():home()}else if(v==='cards'){window.cardsPage?cardsPage():home()}else if(v==='wrong'){window.wrongPage?wrongPage():home()}else if(v==='mywords'){window.mywordsPage?mywordsPage():home()}else if(v==='stats'){window.statsPage?statsPage():home()}else if(v==='verbs'){window.verbsPage?verbsPage():home()}else if(v==='compare'){window.comparePage?comparePage():home()}else if(v==='conv'){window.convPage?convPage():home()}else if(v==='shadow'){window.shadowPage?shadowPage():home()}else if(v==='search'){window.searchPage?searchPage():home()}else if(v==='learn'||v==='exam')catPage(v);else if(MODS[v].kind==='kana')kana(v);else ({vocab,kanji,grammar})[MODS[v].kind](v);
 }
 window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
 app.addEventListener('click',e=>{
@@ -432,6 +443,8 @@ if(d.kk){ui[r].sel=d.kk;saveUi();kanji(r);say(MODS[r].by[d.kk].say);return}
 if(d.gg!==undefined){ui[r].g=+d.gg;saveUi();grammar(r);return}
 if(d.mode){Q.mode=d.mode;quiz();return}
 if(t.id==='nx'){quiz();return}
+if(t.id==='inst'&&INSTALL){INSTALL.prompt();INSTALL.userChoice.finally(()=>{INSTALL=null;route()});return}
+if(t.id==='noinst'){ui.noInstall=1;saveUi();route();return}
 if(t.id==='qiskip'){inputAnswer('?');return}
 if(t.id==='rv'){startQuiz(null,weakList(),'약한 것 복습','review');return}
 if(t.id==='exp'){save();saveUi();const all={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^(kaidan-|jp_)/.test(k))all[k]=localStorage.getItem(k)}}catch(e){}const code='KAIDAN2:'+btoa(unescape(encodeURIComponent(JSON.stringify({v:2,all}))));$('#xbox').innerHTML=`<textarea class="code" readonly id="xcode">${esc(code)}</textarea><div class="row"><button class="btn" id="xcopy">복사하기</button></div><p class="note" id="xmsg">이 코드를 다른 기기의 "기록 코드 붙여 넣기"에 넣으세요. 메모 앱이나 나에게 보내는 메시지로 옮기면 편해요.</p>`;return}
@@ -451,6 +464,7 @@ if(MODS[r]&&MODS[r].kind==='kana'&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){
 });
 window.APP={MODS,ORDERS,TBY,TYPES,LEVELS,SCORE,FULL_MIN,LVD,getLV:()=>LV,ui:()=>ui,saveUi,say,playSeq,qHtml,fbHtml,shuffle,weakList,nav,startQuiz,mastery,prog,mhistHtml,MB,
  goFirst(k){const P=PK(k),n=k==='read'?D().READING.length:D().LISTEN.length,u=ui[P]||(ui[P]={i:0,furi:true});const i=Array.from({length:n},(_,i)=>i).find(i=>!(st[P+':'+i]&&st[P+':'+i].done));u.i=i==null?0:i;saveUi();location.hash=k}};
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 window.ruby=ruby;window.getLV=()=>LV;window.noR=noR;window.rateHtml=rateHtml;
 route();
 }

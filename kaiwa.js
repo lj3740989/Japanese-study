@@ -53,6 +53,7 @@ ${rp.mist.length?`<h2>해설</h2>${rp.mist.map(m=>`<div class="box tip"><b>${E(m
 const l=c.L[rp.i];const ord=rp.order.o;const t=rp.tried[rp.i]||[];
 return`${hideAids?'<p class="note">실전 회화: 번역·후리가나·힌트 없이 대화해요. 해설은 끝나고 볼 수 있어요.</p>':''}${chat}<div class="ask"><b>내 차례</b> ${E(l.ask)}</div>
 <div class="opts one">${ord.map(j=>{const x=l.o[j];const bad=t.includes(j);return`<button data-cva="${j}" class="${bad?'wrong':''}" ${bad?'disabled':''}><span class="jp${!hideAids&&o.furi?'':' nofuri'}">${R(x.jp)}</span>${!hideAids&&o.tr?`<small>${E(x.ko)}</small>`:''}</button>`}).join('')}</div>
+${window.SPEECH?`<div class="row"><button class="btn ghost" data-cvsr="1">🎤 말해서 대답하기</button></div>`:''}${rp.srm?`<p class="note">${rp.srm}</p>`:''}
 ${rp.wrongNow?`<div class="box tip"><b>다시 골라 보세요</b>${E(rp.wrongNow)}</div>`:''}
 <div class="row"><button class="btn ghost" data-cvagain="1">처음부터</button></div>`}
 function rpAnswer(c,j){const rp=CV.rp,l=c.L[rp.i],x=l.o[j];const t=rp.tried[rp.i]||(rp.tried[rp.i]=[]);
@@ -102,7 +103,7 @@ if(CV.mode==='blank'){const s=CV.bl,l=mLines(c)[s.i],tok=l.tok[blankOf(c,l)];s.a
 if(CV.mode==='dict'){const s=CV.d,l=dictLines(c)[s.i];s.ans=val;s.okNow=KANA.match(nopunct(val),[nopunct(plain(l.jp)),nopunct(reading(l.jp))]);if(s.okNow)s.ok++;window.DAY&&DAY.inc('listen');rerender(c)}}
 function rerender(c){document.getElementById('cvb').innerHTML=body(c);after(c)}
 window.convPage=function(){const id=(location.hash||'').split('/')[1];A().nav('conv');if(id)page(id);else{CV=null;list()}};
-document.getElementById('app').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(!A())return;const c=CV&&byId(CV.id);
+document.getElementById('app').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(!A())return;const c=CV&&byId(CV.id);
 if(d.cvf){A().ui().cvf=d.cvf;A().saveUi();list();return}
 if(d.cvp){const t=d.cvp,v=d.cvv||'N';if(d.cvslow){const u=A().ui(),r=u.rate;u.rate=Math.max(.5,(r||1)*.7);say([[v,t]]);setTimeout(()=>{u.rate=r},50)}else say(Array.from({length:+(d.cvr||1)},()=>[v,t]));return}
 if(!c)return;
@@ -113,6 +114,15 @@ if(d.cvall){say(dictLines(c).map(l=>[l.v,plain(l.jp)]));return}
 if(d.cvkey!==undefined){const k=c.key[+d.cvkey];if(window.MY){const w=plain(k[0]);MY.add({w,r:KANA.k2h(reading(k[0]))!==w?reading(k[0]):'',m:k[1],src:'회화: '+c.t});b.textContent='✓ 저장했어요';b.disabled=true}return}
 if(d.cva!==undefined&&CV.rp){rpAnswer(c,+d.cva);rerender(c);return}
 if(d.cvagain){CV.rp=null;rerender(c);return}
+if(d.cvsr&&CV.rp){const rp=CV.rp,l=c.L[rp.i];if(!l||l.s!=='m')return;
+if(!SPEECH.supported){rp.srm='이 브라우저는 음성 인식을 지원하지 않아요. 보기를 눌러 대답해 주세요.';rerender(c);return}
+rp.srm='🎤 듣고 있어요… 대답을 말하세요.';rerender(c);
+try{const alts=await SPEECH.recognize();let best=-1,bs=0,heard=alts[0];const tried=rp.tried[rp.i]||[];
+for(const h of alts)l.o.forEach((o,j)=>{if(tried.includes(j))return;const v=SPEECH.sim(o.jp,h);if(v>bs){bs=v;best=j;heard=h}});
+if(best>=0&&bs>=.6){rp.srm=`알아들은 말: 「${E(heard)}」 → 「${E(plain(l.o[best].jp))}」로 판단했어요 (겹치는 정도 ${Math.round(bs*100)}%).`;rpAnswer(c,best)}
+else rp.srm=`알아들은 말: 「${E(heard)}」 — 보기 중 어느 것인지 알기 어려워요. 다시 말하거나 보기를 눌러 주세요.`}
+catch(err){rp.srm=E(SPEECH.srMsg(err))}
+rerender(c);return}
 if(d.cvtk!==undefined){CV.ord.pick.push(+d.cvtk);CV.ord.res=null;rerender(c);return}
 if(d.cvun!==undefined){CV.ord.pick.splice(+d.cvun,1);CV.ord.res=null;rerender(c);return}
 if(d.cvordc){const s=CV.ord,l=oLines(c)[s.i];const got=s.pick.map(k=>plain(l.tok[k])).join(''),exp=l.tok.map(t=>plain(t)).join('');if(nopunct(got)===nopunct(exp)){s.res='ok';if(!s.miss)s.ok++;say([[opt().me,plain(model(l).jp)]])}else{s.res='no';s.miss=true}rerender(c);return}
