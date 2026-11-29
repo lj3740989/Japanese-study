@@ -17,12 +17,19 @@ function btn(o){const k=REG.push(o)-1;return has(o.jp)?`<button class="say sv on
 const dueList=()=>S.filter(x=>(x.due||0)<=Date.now()).sort((a,b)=>a.due-b.due);
 // 빈칸 만들기: 표시된 핵심 단어가 있으면 그것, 없으면 한자가 들어간 말 하나
 function segs(jp){const out=[];const re=/((?:[一-龯々〆ヵヶ]+\{[^}]*\})+)/g;let m;while((m=re.exec(jp)))out.push(m[1]);return out}
+// 보기 후보: 같은 단계 단어장에서 모양이 비슷한 말(글자 수·한자/가나 구성)을 골라요
+const VP={};
+function vocabPool(lv,ans){if(!VP[lv]){const V=lv==='N5'?window.VOCAB:(window[lv]||{}).VOCAB;const out=[];(V||[]).forEach(g=>String(g[1]).split('\n').forEach(l=>{const w=(l.split('|')[0]||'').trim();if(w&&!/[～〜・/（(]/.test(w))out.push(w)}));VP[lv]=out}
+  const kind=s=>/^[一-龯々]+$/.test(s)?'k':/^[一-龯々]+[ぁ-ん]+$/.test(s)?'kk':/^[ァ-ヶー]+$/.test(s)?'ka':/^[ぁ-ん]+$/.test(s)?'h':'m';
+  const k=kind(ans);return VP[lv].filter(w=>kind(w)===k&&Math.abs(w.length-ans.length)<=1&&w!==ans).sort(()=>Math.random()-.5).slice(0,40)}
+function sim(w,ans){let s=0;if(w.length===ans.length)s+=2;if(/[一-龯]/.test(w)===/[一-龯]/.test(ans))s+=1;if(w.slice(-1)===ans.slice(-1))s+=1;return s}
 function cloze(x){const jp=x.jp;let target=null;
   if(x.key){const pat=new RegExp([...x.key].map(ch=>ch.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?:\\{[^}]*\\})?').join(''));const m=jp.match(pat);if(m)target=m[0]}
   if(!target){const c=segs(jp).filter(s=>P(s).length>=2);if(c.length)target=c[Math.floor(Math.random()*c.length)]}
   if(!target)return null;
-  const pool=[];for(const y of S)if(y.id!==x.id){if(y.key&&y.key!==P(target))pool.push(y.key);for(const s of segs(y.jp))if(P(s)!==P(target)&&P(s).length>=2)pool.push(s)}
-  const uniq=[...new Set(pool.map(P))].sort(()=>Math.random()-.5).slice(0,2);
+  const ans=P(target);const pool=vocabPool(x.lv,ans);
+  for(const y of S)if(y.id!==x.id){if(y.key&&y.key!==ans)pool.push(y.key);for(const s of segs(y.jp))if(P(s)!==ans&&P(s).length>=2)pool.push(s)}
+  const uniq=[...new Set(pool.map(P))].filter(w=>w!==ans&&!x.jp.includes(w)).sort((p,q)=>sim(q,ans)-sim(p,ans)+(Math.random()-.5)*1.5).slice(0,2);
   if(uniq.length<2)return null;
   const o=[P(target),...uniq].sort(()=>Math.random()-.5);
   return{html:R(jp.replace(target,'＿＿＿')),o,a:o.indexOf(P(target)),ans:target}}
