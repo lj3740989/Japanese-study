@@ -345,3 +345,12 @@ a.nwi{text-decoration:none}
 .dghist{display:flex;flex-direction:column;gap:6px}
 .dgrow{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--paper)}
 .dgcta{border-color:var(--red)}
+.dgbar.big{position:relative}
+.dgbar.big em{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--sub) 28%,transparent);border-radius:99px}
+.dgbar.big i{position:relative}
+.dgmodes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+@media(max-width:600px){.dgmodes{grid-template-columns:1fr}}
+.dgmode{display:flex;flex-direction:column;gap:4px;text-align:left;border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--paper);color:inherit;font:inherit;cursor:pointer}
+.dgmode b{font-size:18px}
+.dgmode:first-child{border-color:var(--red)}
+.dgsnd{display:flex;gap:8px;align-items:center;margin:4px 0 12px}

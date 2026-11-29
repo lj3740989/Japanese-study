@@ -16,6 +16,8 @@ const LVD={N5:{READING,LISTEN,GQ,KYOMI,HYOKI,BUNMYAKU,IIKAE,NARABE,BUNSHO,CHUBUN
 if(window.N4&&N4.VOCAB){MODS.vocab4=mkVocab(N4.VOCAB,'N4');MODS.kanji4=mkKanji(N4.KANJI,'N4');MODS.grammar4=mkGrammar(N4.GRAMMAR,'N4');LVD.N4=N4}
 if(window.N3&&N3.VOCAB){MODS.vocab3=mkVocab(N3.VOCAB,'N3');MODS.kanji3=mkKanji(N3.KANJI,'N3');MODS.grammar3=mkGrammar(N3.GRAMMAR,'N3');LVD.N3=N3}
 if(window.N2&&N2.VOCAB){MODS.vocab2=mkVocab(N2.VOCAB,'N2');MODS.kanji2=mkKanji(N2.KANJI,'N2');MODS.grammar2=mkGrammar(N2.GRAMMAR,'N2');LVD.N2=N2}
+// 정답 번호(a)가 없는 문제는 첫 번째 보기가 정답이에요. 모든 단계 자료에 기본값을 채워요.
+for(const L of Object.values(LVD))for(const k in L){const arr=L[k];if(Array.isArray(arr))arr.forEach(x=>{if(!x||typeof x!=='object'||Array.isArray(x))return;if(x.o&&x.a===undefined)x.a=0;if(Array.isArray(x.qs))x.qs.forEach(q=>{if(q&&q.o&&q.a===undefined)q.a=0})})}
 const LEVELS=Object.keys(LVD);
 const ORDERS={N5:['hira','kata','daku','yoon','vocab','kanji','grammar'],N4:['vocab4','kanji4','grammar4'],N3:['vocab3','kanji3','grammar3'],N2:['vocab2','kanji2','grammar2']};
 const LVNOTE={N5:'가나도 모르는 상태에서 N5 합격까지, 이 계단 하나로',N4:'N5 다음 계단: 일상 회화와 짧은 글을 이해하는 N4',N3:'초급과 상급을 잇는 다리: 일상의 글과 자연스러운 속도의 회화를 이해하는 N3',N2:'일본 대학·회사 생활의 기본: 신문 기사와 뉴스를 이해하는 N2'};
