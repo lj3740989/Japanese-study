@@ -42,8 +42,10 @@ const PK=p=>LV==='N5'?p:p+LV;
 const MB=()=>LV==='N5'?'mockBest':'mockBest'+LV;
 // ---------- 음성 ----------
 const synth=window.speechSynthesis;let voices=[];
+const RATE=()=>(MK&&MK.full)?1:(ui.rate||1);
+const rateHtml=()=>`<div class="chips rate"><span class="sub">음성 속도</span>${[.5,.75,1,1.25].map(r=>`<button class="chip${(ui.rate||1)===r?' on':''}" data-rate="${r}">${r}배</button>`).join('')}</div>`;
 try{const lv=()=>{voices=synth.getVoices().filter(v=>/^ja/i.test(v.lang))};lv();synth.onvoiceschanged=lv}catch(e){}
-function say(t){try{if(!synth)throw 0;synth.cancel();const u=new SpeechSynthesisUtterance(t.replace(/\s/g,''));u.lang='ja-JP';u.rate=.8;if(voices[0])u.voice=voices[0];synth.speak(u)}catch(e){const n=document.getElementById('snd');if(n)n.textContent='이 기기에서는 음성 재생이 지원되지 않아요.'}}
+function say(t){try{if(!synth)throw 0;synth.cancel();const u=new SpeechSynthesisUtterance(t.replace(/\s/g,''));u.lang='ja-JP';u.rate=.8*RATE();if(voices[0])u.voice=voices[0];synth.speak(u)}catch(e){const n=document.getElementById('snd');if(n)n.textContent='이 기기에서는 음성 재생이 지원되지 않아요.'}}
 // ---------- 공통 ----------
 const $=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -160,7 +162,7 @@ function review(){
 const w=weakList();
 app.innerHTML=`<h1>약한 것 복습</h1><p class="lead">퀴즈에서 틀렸거나 아직 불안한 것만 모았어요. 모든 단계에서 섞여 나와요.</p>
 ${w.length?`<div class="row" style="margin-bottom:16px"><button class="btn" id="rv">복습 시작 (${w.length}개)</button></div><div class="grid">${w.slice(0,60).map(([m,id])=>{const x=MODS[m].by[id];return`<div class="vc"><span class="jp">${esc(x.jp)}</span><span class="r">${esc(MODS[m].name)}</span><span class="m">${esc(x.ko)}</span></div>`}).join('')}</div>`:`<div class="empty">아직 복습할 게 없어요. 퀴즈를 풀다 틀린 것이 여기에 모여요.</div>`}
-<h2>다른 기기로 기록 옮기기</h2><p class="lead">진도는 지금 쓰는 기기의 브라우저에만 저장돼요. 폰과 컴퓨터를 같이 쓰면, 한쪽에서 코드를 복사해서 다른 쪽에 붙여 넣으세요.</p>
+<h2>다른 기기로 기록 옮기기</h2><p class="lead">진도는 지금 쓰는 기기의 브라우저에만 저장돼요. 폰과 컴퓨터를 같이 쓰면, 한쪽에서 코드를 복사해서 다른 쪽에 붙여 넣으세요. 퀴즈 기록, 모의고사 응시 기록, 기사 읽기 기록, 설정까지 모두 들어가요.</p>
 <div class="row"><button class="btn" id="exp">기록 코드 만들기</button><button class="btn ghost" id="impshow">기록 코드 붙여 넣기</button></div>
 <div id="xbox"></div>
 <h2>기록 지우기</h2><div class="row"><button class="btn ghost" id="reset">학습 기록 전부 지우기</button></div><div id="rsmsg" class="note"></div>`;
@@ -172,7 +174,7 @@ const ruby=s=>esc(s).replace(RB,'<ruby>$1<rt>$2</rt></ruby>').replace(/\n/g,'<br
 const plain=s=>s.replace(RB,'$2');
 const noR=s=>String(s).replace(/\{[^}]+\}/g,'');
 let playTok=0;
-function playSeq(list){try{if(!synth)throw 0;synth.cancel();const tok=++playTok;let i=0;const next=()=>{if(tok!==playTok||i>=list.length)return;const[v,t]=list[i++];const u=new SpeechSynthesisUtterance(plain(t).replace(/\s/g,''));u.lang='ja-JP';u.rate=.85;u.pitch={M:.75,M2:.95,F:1.35,F2:1.15}[v]||1;if(voices.length>1&&(v==='M'||v==='M2'))u.voice=voices[1];else if(voices[0])u.voice=voices[0];u.onend=()=>setTimeout(next,450);u.onerror=()=>setTimeout(next,450);synth.speak(u)};next()}catch(e){const n=document.getElementById('snd');if(n)n.textContent='이 기기에서는 음성 재생이 지원되지 않아요.'}}
+function playSeq(list){try{if(!synth)throw 0;synth.cancel();const tok=++playTok;let i=0;const next=()=>{if(tok!==playTok||i>=list.length)return;const[v,t]=list[i++];const u=new SpeechSynthesisUtterance(plain(t).replace(/\s/g,''));u.lang='ja-JP';u.rate=.85*RATE();u.pitch={M:.75,M2:.95,F:1.35,F2:1.15}[v]||1;if(voices.length>1&&(v==='M'||v==='M2'))u.voice=voices[1];else if(voices[0])u.voice=voices[0];u.onend=()=>setTimeout(next,450);u.onerror=()=>setTimeout(next,450);synth.speak(u)};next()}catch(e){const n=document.getElementById('snd');if(n)n.textContent='이 기기에서는 음성 재생이 지원되지 않아요.'}}
 const pdone=(p,n)=>({d:Array.from({length:n},(_,i)=>st[p+':'+i]&&st[p+':'+i].done).filter(Boolean).length,t:n});
 const markDone=(p,i)=>{st[p+':'+i]={done:1};save()};
 const PA={};
@@ -195,7 +197,7 @@ const LK=PK('listen'),LD=D().LISTEN,u=ui[LK]||(ui[LK]={i:0});if(!LD[u.i])u.i=0;c
 app.innerHTML=`<h1>청해</h1><div class="box" style="margin:0 0 14px"><b>진짜 사람 목소리로도 들어 보세요</b>여기 음성은 기기 음성이에요. NHK, 국제교류기금 등의 무료 듣기 자료를 모아 뒀어요. <a href="#res">듣기 자료 보기 →</a></div><p class="lead">실제 시험처럼 상황 설명 → 대화 → 질문 순서로 나와요. 먼저 글자를 보지 말고 들어 보세요. 남자와 여자 목소리 높이를 다르게 했어요.</p>
 <div class="chips">${LD.map((p,i)=>`<button class="chip${i===u.i?' on':''}" data-li="${i}">${i+1}. ${esc(p.t)}${st[LK+':'+i]?' ✓':''}</button>`).join('')}</div>
 <div class="card q listen-card"><div><button class="btn" data-play="l">▶ 문제 듣기</button><p class="sub" style="margin:12px 0 0">질문: <span class="jp">${ruby(L.sit.split('。').slice(1).join('。')||L.sit)}</span></p></div></div>
-<div class="note" id="snd"></div>
+${rateHtml()}<div class="note" id="snd"></div>
 <div class="qblock">${optBtns('l',L.o,L.a)}</div>
 <details class="g" id="script"><summary><span>대본과 해석 보기</span><span></span></summary><div class="gb"><p class="jp">${ruby(L.sit)}</p>${L.lines.map(([v,t])=>`<div class="ex"><span class="jp">${({M:'男',F:'女',M2:'男2',F2:'女2'}[v]||'')}：${ruby(t)}</span><button class="say" data-sayseq="${u.i}">듣기</button><span class="rd"></span><span></span></div>`).join('')}<p>${esc(L.ko)}</p></div></details>
 <div class="row"><button class="btn ghost" data-play="ls">천천히 대화만 다시 듣기</button><button class="btn" data-li="${(u.i+1)%LD.length}">다음 문제</button></div>`;
@@ -220,6 +222,10 @@ return shuffle([...vk]).slice(0,40).map(x=>kind==='read'?{q:`<span class="jp qbi
 :{q:`<span class="jp qbig">${esc(x.read)}</span><br>この ことばは どう かきますか。`,...mix([x.jp,...pickD(x,v=>v.jp)],0),why:`${x.read} = ${x.jp} (${x.ko})`,raw:1});
 }
 const one=q=>[q];
+// 청해: 과제 이해(할 일) / 포인트 이해(이유·사실) 구분. 데이터에 ty:'K'|'P'가 있으면 그대로 써요
+const lq=L=>{const p=noR(L.sit).replace(/\s/g,'').split('。').filter(Boolean);return p[p.length-1]||''};
+const lkind=L=>{if(L.ty)return L.ty;const q=lq(L);if(/どうして|なぜ|理由|何が(いちばん|一番|問題|大変|心配|いい|よかった|楽し|好き|残念|気に)|どこが|どう思|何と言|どんな|一番|いちばん|気になって|心配|問題は|何がわかりましたか|何がだめ/.test(q))return'P';if(/(ましたか|ですか|でしたか)$/.test(q))return'P';if(/(何人|どこに|どこで)(い|来|き)ますか$|(に|が|人)いますか$|(着|つ)きますか$|何人来ますか$|からですか$/.test(q))return'P';return'K'};
+const LQ=L=>{const m=mix(L.o,L.a);return one({audio:[['N',L.sit],...L.lines,['N',L.sit.split('。').slice(1).join('。')]],q:'▶ 듣고 알맞은 답을 고르세요.',...m,why:L.why,trans:L.ko,script:[['N',L.sit],...L.lines]})};
 const TYPES=[
 {k:'kanjiyomi',sec:'문자·어휘',jp:'漢字読み',ko:'한자 읽기',d:'문장 속 밑줄 친 한자 단어를 어떻게 읽는지 골라요. 장음(う), 탁음(゛), 작은 っ로 헷갈리게 만든 보기를 조심하세요.',groups:()=>[...D().KYOMI.map(x=>one({q:esc(x.s).replace(/【(.*?)】/g,'<u>$1</u>')+'<br><span class="sub">밑줄 단어는 어떻게 읽나요?</span>',...mix(x.o,0),why:x.why,raw:1})),...vocabQs('read').slice(0,15).map(one)]},
 {k:'hyoki',sec:'문자·어휘',jp:'表記',ko:'표기',d:'문장 속 밑줄 친 히라가나 단어를 한자로 어떻게 쓰는지 골라요. 모양이 비슷한 한자를 조심하세요.',groups:()=>[...D().HYOKI.map(x=>{const k=/【(.*?)】/.exec(x.s)[1];return one({q:esc(x.s).replace(/【(.*?)】/g,'<u>$1</u>')+'<br><span class="sub">밑줄 단어는 한자로 어떻게 쓰나요?</span>',...mix(x.o,0),why:`${k} = ${x.o[0]}`,raw:1})}),...vocabQs('write').slice(0,15).map(one)]},
@@ -236,7 +242,8 @@ const TYPES=[
 {k:'chobun',sec:'독해',jp:'内容理解（長文）',ko:'긴 글 이해',d:'550자 정도의 긴 글(해설, 수필, 편지)을 읽고 글쓴이의 생각과 흐름을 파악해요. N3부터 나와요.',groups:()=>(D().CHOBUN||[]).map(P=>P.qs.map(x=>({passage:P.text,trans:P.ko,q:ruby(x.q),...mix(x.o,x.a),why:x.why})))},
 {k:'togo',sec:'독해',jp:'統合理解',ko:'통합 이해',d:'같은 주제에 대한 글 두 개(A, B)를 읽고 비교해요. 두 글이 같은 점과 다른 점을 찾는 게 핵심이에요. N2부터 나와요.',groups:()=>(D().TOGO||[]).map(P=>P.qs.map(x=>({passage:P.text,trans:P.ko,q:ruby(x.q),...mix(x.o,x.a),why:x.why})))},
 {k:'shucho',sec:'독해',jp:'主張理解（長文）',ko:'주장 이해',d:'900자 정도의 평론을 읽고 글쓴이가 가장 말하고 싶은 주장을 파악해요. 마지막 단락과 ～べきだ·～のではないか를 주의해서 보세요. N2부터 나와요.',groups:()=>(D().SHUCHO||[]).map(P=>P.qs.map(x=>({passage:P.text,trans:P.ko,q:ruby(x.q),...mix(x.o,x.a),why:x.why})))},
-{k:'kadai',sec:'청해',jp:'課題理解・ポイント理解',ko:'과제·포인트 이해',d:'상황 설명과 대화를 듣고 질문에 답해요. 질문을 먼저 듣고 무엇을 들어야 할지 정하는 게 요령이에요.',groups:()=>D().LISTEN.map(L=>{const m=mix(L.o,L.a);return one({audio:[['N',L.sit],...L.lines,['N',L.sit.split('。').slice(1).join('。')]],q:'▶ 듣고 알맞은 답을 고르세요.',...m,why:L.why,trans:L.ko,script:[['N',L.sit],...L.lines]})})},
+{k:'kadai',sec:'청해',jp:'課題理解',ko:'과제 이해',d:'대화를 듣고 이 사람이 이제부터 무엇을 해야 하는지 골라요. 질문을 먼저 듣고 "할 일"과 그 순서를 메모하며 들으세요.',groups:()=>D().LISTEN.filter(L=>lkind(L)==='K').map(L=>LQ(L))},
+{k:'point',sec:'청해',jp:'ポイント理解',ko:'포인트 이해',d:'질문을 먼저 듣고, 대화에서 이유·사실·생각 같은 핵심 포인트를 찾아요. 실제 시험에서는 질문 뒤에 보기를 읽을 시간이 있어요.',groups:()=>D().LISTEN.filter(L=>lkind(L)==='P').map(L=>LQ(L))},
 {k:'gaiyo',sec:'청해',jp:'概要理解',ko:'개요 이해',d:'질문 없이 이야기를 먼저 들어요. 끝까지 듣고 말하는 사람의 생각이나 주제를 고르세요. 보기도 소리로만 나와요. N3부터 나와요.',groups:()=>(D().GAIYO||[]).map(L=>{const m=mix(L.o,L.a);return one({audio:[['N',L.sit],...L.lines,['N',L.q],...m.o.map((o,i)=>['N',(i+1)+'。'+o])],q:'▶ 끝까지 듣고 알맞은 답을 고르세요.',...m,why:L.why,trans:L.ko,hide:1,script:[['N',L.sit],...L.lines,['N',L.q]]})})},
 {k:'togol',sec:'청해',jp:'統合理解',ko:'통합 이해(청해)',d:'여러 사람의 긴 대화를 듣고 정보를 비교해서 답해요. 메모하면서 들으세요. N2부터 나와요.',groups:()=>(D().TOGOL||[]).map(L=>{const m=mix(L.o,L.a);return one({audio:[['N',L.sit],...L.lines,['N',L.q]],q:'▶ 듣고 알맞은 답을 고르세요.',...m,why:L.why,trans:L.ko,script:[['N',L.sit],...L.lines,['N',L.q]]})})},
 {k:'hatsuwa',sec:'청해',jp:'発話表現',ko:'발화 표현',d:'상황 설명을 듣고 알맞은 말을 골라요. 실제 시험처럼 보기도 소리로만 나와요.',groups:()=>D().HATSUWA.map(x=>{const m=mix(x.o,x.a);return one({audio:[['N',x.s],...m.o.map((o,i)=>['N',(i+1)+'。'+o])],q:`${ruby(x.s)}<br><span class="sub">${esc(x.ko)}</span>`,...m,why:x.why,hide:1})})},
@@ -249,7 +256,7 @@ function qHtml(q,st2){
 const showOpt=!q.hide||st2.reveal||st2.answered;
 return `${q.passage?`<article class="passage jp${st2.furi?'':' nofuri'}">${ruby(q.passage)}</article>`:''}
 ${q.notice?`<div class="notice jp${st2.furi?'':' nofuri'}">${ruby(q.notice)}</div>`:''}
-${q.audio?`<div class="row" style="margin:0 0 10px"><button class="btn" data-qplay="1">▶ 듣기</button>${q.hide&&!showOpt?'<button class="btn ghost" data-reveal="1">보기 글자 보기</button>':''}</div>`:''}
+${q.audio?(st2.strict?`<p class="note" style="margin:0 0 10px">♪ 실전 모드: 음성은 실제 시험처럼 한 번만 나와요.</p>`:`<div class="row" style="margin:0 0 10px"><button class="btn" data-qplay="1">▶ 듣기</button>${q.hide&&!showOpt?'<button class="btn ghost" data-reveal="1">보기 글자 보기</button>':''}</div>${rateHtml()}`):''}
 <p class="qq jp${st2.furi?'':' nofuri'}">${q.q}</p>
 <div class="opts one">${q.o.map((o,j)=>`<button data-qa="${j}" class="${st2.answered?(j===q.a?'right':j===st2.pick?'wrong':''):''}">${j+1}. ${showOpt?`<span class="${q.raw?'':'jp'}">${q.raw?esc(o):ruby(o)}</span>`:'<span class="sub">(소리로 들어요)</span>'}</button>`).join('')}</div><div class="note" id="snd"></div>`;
 }
@@ -283,40 +290,50 @@ return`<div class="rtimer" id="rtimer">경과 ${fmt(Date.now()-DR.t0)} · 목표
 function startDrill(k){DR={k,qs:shuffle(TBY[k].groups()).flat(),i:0,ok:0,furi:true,answered:false};if(location.hash!=='#types')location.hash='types';else types()}
 // ---------- 모의고사 ----------
 let MK=null;
-const MOCK_PLAN=[['kanjiyomi',4],['hyoki',3],['bunmyaku',4],['iikae',2],['yoho',2],['keishiki',6],['narabe',2],['bunsho',1],['tanbun',1],['chubun',1],['joho',1],['kadai',3],['hatsuwa',2],['sokuji',3]];
+const MOCK_PLAN=[['kanjiyomi',4],['hyoki',3],['bunmyaku',4],['iikae',2],['yoho',2],['keishiki',6],['narabe',2],['bunsho',1],['tanbun',1],['chubun',1],['joho',1],['kadai',2],['point',2],['hatsuwa',2],['sokuji',3]];
 // 실전 길이: JLPT 공식 문항 수(2020년 12월~)에 맞춘 구성
-const FULL_PLAN={N5:[['kanjiyomi',7],['hyoki',5],['bunmyaku',6],['iikae',3],['keishiki',10],['narabe',4],['bunsho',1],['tanbun',1],['chubun',1],['joho',1],['kadai',13],['hatsuwa',5],['sokuji',6]],
-N4:[['kanjiyomi',7],['hyoki',5],['bunmyaku',8],['iikae',4],['yoho',4],['keishiki',14],['narabe',4],['bunsho',1],['tanbun',4],['chubun',1],['joho',1],['kadai',15],['hatsuwa',5],['sokuji',8]],
-N3:[['kanjiyomi',8],['hyoki',6],['bunmyaku',11],['iikae',5],['yoho',5],['keishiki',13],['narabe',5],['bunsho',1],['tanbun',4],['chubun',2],['chobun',1],['joho',1],['kadai',12],['gaiyo',3],['hatsuwa',4],['sokuji',9]],
-N2:[['kanjiyomi',5],['hyoki',5],['gokei',5],['bunmyaku',7],['iikae',5],['yoho',5],['keishiki',12],['narabe',5],['bunsho',1],['tanbun',5],['chubun',3],['togo',1],['shucho',1],['joho',1],['kadai',11],['gaiyo',5],['sokuji',12],['togol',4]]};
+const FULL_PLAN={N5:[['kanjiyomi',7],['hyoki',5],['bunmyaku',6],['iikae',3],['keishiki',10],['narabe',4],['bunsho',1],['tanbun',1],['chubun',1],['joho',1],['kadai',7],['point',6],['hatsuwa',5],['sokuji',6]],
+N4:[['kanjiyomi',7],['hyoki',5],['bunmyaku',8],['iikae',4],['yoho',4],['keishiki',14],['narabe',4],['bunsho',1],['tanbun',4],['chubun',1],['joho',1],['kadai',8],['point',7],['hatsuwa',5],['sokuji',8]],
+N3:[['kanjiyomi',8],['hyoki',6],['bunmyaku',11],['iikae',5],['yoho',5],['keishiki',13],['narabe',5],['bunsho',1],['tanbun',4],['chubun',2],['chobun',1],['joho',1],['kadai',6],['point',6],['gaiyo',3],['hatsuwa',4],['sokuji',9]],
+N2:[['kanjiyomi',5],['hyoki',5],['gokei',5],['bunmyaku',7],['iikae',5],['yoho',5],['keishiki',12],['narabe',5],['bunsho',1],['tanbun',5],['chubun',3],['togo',1],['shucho',1],['joho',1],['kadai',5],['point',6],['gaiyo',5],['sokuji',12],['togol',4]]};
 const FULL_MIN={N5:90,N4:115,N3:140,N2:155};
 const MOCK_EXTRA={N3:[['chobun',1],['gaiyo',2]],N2:[['gokei',3],['togo',1],['shucho',1],['gaiyo',2],['togol',2]]};
 function buildMock(full){const plan=full?FULL_PLAN[LV]:[...MOCK_PLAN,...(MOCK_EXTRA[LV]||[])];return {qs:plan.flatMap(([k,n])=>shuffle(TBY[k].groups()).slice(0,n).flat().map(q=>({...q,sec:TBY[k].sec,tk:k}))),i:0,ans:[],furi:!full,full:!!full,t0:Date.now()}}
+// 실전 모드 남은 시간
+let MTI=null;
+const mleft=()=>{const ms=Math.max(0,FULL_MIN[LV]*60000-(Date.now()-MK.t0)),s=Math.ceil(ms/1000);return '남은 시간 '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function mtick(){clearInterval(MTI);MTI=setInterval(()=>{if(!MK||!MK.full||MK.i>=MK.qs.length||location.hash!=='#mock'){clearInterval(MTI);return}const e=document.getElementById('mktime');if(e)e.textContent=mleft();if(Date.now()-MK.t0>=FULL_MIN[LV]*60000){clearInterval(MTI);MK.timeout=1;MK.i=MK.qs.length;try{synth&&synth.cancel()}catch(e){}mock();window.scrollTo(0,0)}},1000)}
+// 응시 기록
+const MH=()=>'mh'+LV;
+function mhistHtml(){const h=ui[MH()]||[];const best=ui[MB()];if(!h.length)return best!=null?`<p class="note">지금까지 최고 점수: ${best}점 / 180 (참고용 환산 점수)</p>`:'';
+const fmt=t=>{const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+return `<h2>응시 기록</h2><p class="note">최고 점수 ${best!=null?best:'-'}점 · 총 ${h.length}회. 점수는 정답률을 180점으로 바꾼 참고용 환산 점수예요.</p><div class="mh"><div class="mhr mhh"><span>날짜</span><span>모드</span><span>점수</span><span>${SCORE[LV].parts.map(p=>esc(p[0].replace(/\(.*\)/,''))).join(' / ')}</span></div>${h.slice().reverse().slice(0,15).map((x,i,arr)=>{const prev=h.slice(0,h.length-1-i).reverse().find(y=>y.full===x.full);const df=prev?x.tot-prev.tot:null;return`<div class="mhr"><span>${fmt(x.d)}</span><span>${x.full?'실전':'빠른'}</span><span><b>${x.tot}</b>${df!=null?` <span class="${df>=0?'up':'down'}">${df>=0?'+':''}${df}</span>`:''}${x.pass?' ✓':''}</span><span>${x.parts.join(' / ')}</span></div>`}).join('')}</div>`}
 function mock(){
 if(!MK){app.innerHTML=`<h1>${LV} 실전 모의고사</h1>
 <p class="lead">실제 시험의 모든 유형을 넣었어요. 문자·어휘, 문법, 독해, 청해를 합쳐 35~40문제 정도이고, 답은 마지막에 한꺼번에 채점해요. 매번 새로 섞여 나와요.</p>
 <div class="box"><b>${LV} 합격 기준 (참고)</b>총점 180점 중 ${SCORE[LV].pass}점 이상, 그리고 ${SCORE[LV].parts.map(p=>`${p[0]} ${p[2]}점 중 ${p[3]}점 이상`).join(', ')}. 정확한 기준은 JLPT 공식 사이트에서 확인하세요.</div>
-<div class="box tip"><b>두 가지 모드</b>빠른 모의고사는 약 40문제로 20~30분이면 끝나요. 실전 길이는 실제 시험과 같은 유형별 문항 수(약 ${({N5:67,N4:85,N3:102,N2:107})[LV]}문제)로, 시험 시간은 약 ${FULL_MIN[LV]}분이에요. 실전 길이는 실제 시험처럼 후리가나가 꺼진 채로 시작해요.</div>
-<div class="row"><button class="btn" id="mkgo">빠른 모의고사</button><button class="btn" id="mkfull">실전 길이로 풀기</button><a class="btn ghost" href="#types">유형별 연습</a><a class="btn ghost" href="${OFFICIAL_SAMPLES}" target="_blank" rel="noopener">공식 예제 문제</a></div>${ui[MB()]!=null?`<p class="note">지금까지 최고 점수: ${ui[MB()]}점 / 180</p>`:''}`;return}
+<div class="box tip"><b>두 가지 모드</b>빠른 모의고사(연습 모드)는 약 40문제로 20~30분이면 끝나요. 후리가나 전환, 다시 듣기, 음성 속도 조절을 쓸 수 있어요.<br>실전 모드는 실제 시험과 같은 유형별 문항 수(약 ${({N5:67,N4:85,N3:102,N2:107})[LV]}문제)와 제한 시간 ${FULL_MIN[LV]}분이에요. 실제 시험처럼 후리가나가 없고, 음성은 한 번만 보통 속도로 나와요. 시간이 끝나면 자동으로 제출돼요.</div>
+<div class="row"><button class="btn" id="mkgo">빠른 모의고사</button><button class="btn" id="mkfull">실전 길이로 풀기</button><a class="btn ghost" href="#types">유형별 연습</a><a class="btn ghost" href="${OFFICIAL_SAMPLES}" target="_blank" rel="noopener">공식 예제 문제</a></div>${mhistHtml()}`;return}
 if(MK.i>=MK.qs.length)return mockResult();
 const q=MK.qs[MK.i],n=MK.qs.length,t=TBY[q.tk];
-app.innerHTML=`<div class="quiz"><div class="score"><span>${MK.full?'실전 · ':''}${esc(q.sec)} · <span class="jp">${t.jp}</span></span><span>${MK.i+1} / ${n}${MK.full?` · ${Math.floor((Date.now()-MK.t0)/60000)}분`:''}</span></div><div class="meter" style="margin-bottom:14px"><i style="width:${MK.i/n*100}%"></i></div>
-${(q.passage||MK.full)?`<div class="row" style="margin:0 0 8px"><button class="btn ghost" id="mkfuri">${MK.furi?'후리가나 끄기':'후리가나 켜기'}</button></div>`:''}
-${qHtml(q,{furi:MK.furi,reveal:MK.reveal})}
-<div class="row"><button class="btn ghost" id="mkquit">그만두기</button></div></div>`;
+app.innerHTML=`<div class="quiz"><div class="score"><span>${MK.full?'실전 · ':''}${esc(q.sec)} · <span class="jp">${t.jp}</span></span><span>${MK.i+1} / ${n}${MK.full?` · <span id="mktime">${mleft()}</span>`:''}</span></div><div class="meter" style="margin-bottom:14px"><i style="width:${MK.i/n*100}%"></i></div>
+${(q.passage&&!MK.full)?`<div class="row" style="margin:0 0 8px"><button class="btn ghost" id="mkfuri">${MK.furi?'후리가나 끄기':'후리가나 켜기'}</button></div>`:''}
+${qHtml(q,{furi:MK.furi,reveal:MK.reveal,strict:MK.full})}
+<div class="row"><button class="btn ghost" id="mkquit">그만두기</button>${MK.full?'<button class="btn ghost" id="mksubmit">여기서 제출하기</button>':''}</div></div>`;
 if(q.audio&&MK.playedI!==MK.i){MK.playedI=MK.i;setTimeout(()=>playSeq(q.audio),300)}
+if(MK.full)mtick();
 }
 function mockResult(){
 const secs={};MK.qs.forEach((q,k)=>{const s=secs[q.sec]||(secs[q.sec]={c:0,t:0});s.t++;if(MK.ans[k]===q.a)s.c++});
 const SC=SCORE[LV];const pv=SC.parts.map(([nm,ks,mx,mn])=>{const c=ks.reduce((x,k)=>[x[0]+(secs[k]?secs[k].c:0),x[1]+(secs[k]?secs[k].t:0)],[0,0]);return[nm,Math.round(c[0]/Math.max(1,c[1])*mx),mx,mn]});
 const tot=pv.reduce((x,p)=>x+p[1],0),pass=tot>=SC.pass&&pv.every(p=>p[1]>=p[3]);
-if(ui[MB()]==null||tot>ui[MB()]){ui[MB()]=tot;saveUi()}
+if(!MK.saved){MK.saved=1;const h=ui[MH()]||(ui[MH()]=[]);MK.prev=h.slice().reverse().find(y=>y.full===MK.full);h.push({d:Date.now(),full:MK.full,tot,pass,parts:pv.map(p=>p[1]),n:MK.qs.length,c:MK.qs.filter((q,k)=>MK.ans[k]===q.a).length,min:Math.max(1,Math.round((Date.now()-MK.t0)/60000))});if(h.length>100)h.splice(0,h.length-100);if(ui[MB()]==null||tot>ui[MB()])ui[MB()]=tot;saveUi()}
 const wrong=MK.qs.map((q,k)=>[q,k]).filter(([q,k])=>MK.ans[k]!==q.a);
 const weakT=[...new Set(wrong.map(([q])=>q.tk))];
-app.innerHTML=`<h1>${pass?'합격권이에요':'아직 합격권이 아니에요'}: ${tot}점 / 180</h1>
+app.innerHTML=`${MK.timeout?'<div class="box tip"><b>시간이 끝났어요</b>실제 시험처럼 자동으로 제출했어요. 풀지 못한 문제는 오답으로 계산돼요.</div>':''}<h1>${pass?'합격권이에요':'아직 합격권이 아니에요'}: ${tot}점 / 180</h1><p class="note">참고용 환산 점수${MK.prev?` · 지난번 ${MK.full?'실전':'빠른'} 모의고사 ${MK.prev.tot}점 → 이번 ${tot}점 (${tot-MK.prev.tot>=0?'+':''}${tot-MK.prev.tot})`:''}</p>
 <p class="lead">${pass?(tot>=120?'여유 있게 합격선을 넘었어요. 실제 시험 전에 공식 예제 문제로 마무리하세요.':'합격선은 넘었지만 여유가 적어요. 몇 번 더 풀어서 120점 이상을 목표로 하세요.'):'틀린 유형을 유형별 연습에서 집중해서 풀고 다시 도전하세요.'}</p>
 <div class="path">${pv.map(([nm,v,m,min])=>`<div class="step"><span class="n">${v>=min?'✓':'!'}</span><span><h3>${nm}</h3><p>${v} / ${m}점 (최소 ${min}점)</p><span class="meter"><i style="width:${v/m*100}%"></i></span></span><span class="pct"></span></div>`).join('')}</div>
-<p class="note">${MK.full?`실전 길이 ${MK.qs.length}문제 · 걸린 시간 약 ${Math.max(1,Math.round((Date.now()-MK.t0)/60000))}분 (실제 시험 약 ${FULL_MIN[LV]}분). `:''}${SECS.filter(k=>secs[k]).map(k=>`${k} ${secs[k].c}/${secs[k].t}`).join(' · ')}. 실제 시험은 문항마다 배점이 달라서 대략적인 예상이에요.</p>
+<p class="note">${MK.full?`실전 길이 ${MK.qs.length}문제 · 걸린 시간 약 ${Math.max(1,Math.round((Date.now()-MK.t0)/60000))}분 (실제 시험 약 ${FULL_MIN[LV]}분). `:''}${SECS.filter(k=>secs[k]).map(k=>`${k} ${secs[k].c}/${secs[k].t}`).join(' · ')}. 이 점수는 정답률을 180점으로 바꾼 참고용 환산 점수예요. 실제 JLPT는 문항반응이론(IRT)으로 계산한 척도 점수라서 같은 정답률이어도 점수가 달라질 수 있어요.</p>
 ${weakT.length?`<h2>더 연습할 유형</h2><div class="chips">${weakT.map(k=>`<button class="chip" data-tk="${k}">${TBY[k].ko}</button>`).join('')}</div>`:''}
 ${wrong.length?`<h2>틀린 문제 해설</h2>${wrong.map(([q,k])=>`<div class="box tip"><b>${k+1}번 · ${esc(TBY[q.tk].ko)}</b><span class="qq jp">${q.q}</span><br>정답: <span class="${q.raw?'':'jp'}">${q.raw?esc(q.o[q.a]):ruby(q.o[q.a])}</span><br>${esc(q.why)}</div>`).join('')}`:''}
 <div class="row"><button class="btn" id="mkagain">다시 풀기</button><a class="btn ghost" href="#home">홈으로</a></div>`;
@@ -346,6 +363,7 @@ if(v!=='mock')MK=null;if(v!=='types')DR=null;if(v==='home')home();else if(v==='q
 window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
 app.addEventListener('click',e=>{
 const t=e.target.closest('button');if(!t)return;const d=t.dataset;const r=(location.hash||'#home').slice(1);
+if(d.rate){ui.rate=+d.rate;saveUi();document.querySelectorAll('[data-rate]').forEach(b=>b.classList.toggle('on',+b.dataset.rate===ui.rate));return}
 if(d.write!==undefined){window.openWrite&&openWrite(d.write,d.wg);return}
 if(d.a!==undefined){answer(t);return}
 if(d.pg!==undefined){answerP(t);return}
@@ -368,7 +386,8 @@ if(d.vid){ui.vid=d.vid;ui.vlist=null;saveUi();res();$('.video').scrollIntoView({
 if(d.vlist){ui.vlist=d.vlist;saveUi();res();$('.video').scrollIntoView({block:'start'});return}
 if(d.resd!==undefined){let o={};try{o=JSON.parse(localStorage.getItem('kaidan-res')||'{}')}catch(e){}o[d.resd]=!o[d.resd];try{localStorage.setItem('kaidan-res',JSON.stringify(o))}catch(e){}res();return}
 if(t.id==='mkfuri'){MK.furi=!MK.furi;mock();return}
-if(t.id==='mkquit'){MK=null;mock();return}
+if(t.id==='mkquit'){MK=null;clearInterval(MTI);mock();return}
+if(t.id==='mksubmit'){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='한 번 더 누르면 제출해요';return}MK.i=MK.qs.length;clearInterval(MTI);try{synth&&synth.cancel()}catch(e){}mock();window.scrollTo(0,0);return}
 if(d.say!==undefined&&!d.vs){say(d.say);return}
 if(d.g!==undefined){ui[r].g=+d.g;ui[r].i=0;saveUi();kana(r);return}
 if(d.ki!==undefined){ui[r].i=+d.ki;saveUi();kana(r);say(MODS[r].groups[ui[r].g][1][ui[r].i][0]);return}
@@ -384,12 +403,12 @@ if(d.gg!==undefined){ui[r].g=+d.gg;saveUi();grammar(r);return}
 if(d.mode){Q.mode=d.mode;quiz();return}
 if(t.id==='nx'){quiz();return}
 if(t.id==='rv'){startQuiz(null,weakList(),'약한 것 복습','review');return}
-if(t.id==='exp'){let r={};try{r=JSON.parse(localStorage.getItem('kaidan-res')||'{}')}catch(e){}const code='KAIDAN1:'+btoa(unescape(encodeURIComponent(JSON.stringify({st,ui,r}))));$('#xbox').innerHTML=`<textarea class="code" readonly id="xcode">${esc(code)}</textarea><div class="row"><button class="btn" id="xcopy">복사하기</button></div><p class="note" id="xmsg">이 코드를 다른 기기의 "기록 코드 붙여 넣기"에 넣으세요. 메모 앱이나 나에게 보내는 메시지로 옮기면 편해요.</p>`;return}
+if(t.id==='exp'){save();saveUi();const all={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^(kaidan-|jp_)/.test(k))all[k]=localStorage.getItem(k)}}catch(e){}const code='KAIDAN2:'+btoa(unescape(encodeURIComponent(JSON.stringify({v:2,all}))));$('#xbox').innerHTML=`<textarea class="code" readonly id="xcode">${esc(code)}</textarea><div class="row"><button class="btn" id="xcopy">복사하기</button></div><p class="note" id="xmsg">이 코드를 다른 기기의 "기록 코드 붙여 넣기"에 넣으세요. 메모 앱이나 나에게 보내는 메시지로 옮기면 편해요.</p>`;return}
 if(t.id==='xcopy'){const ta=$('#xcode');ta.select();const ok=()=>$('#xmsg').textContent='복사했어요.';try{navigator.clipboard.writeText(ta.value).then(ok,()=>{try{document.execCommand('copy');ok()}catch(e){$('#xmsg').textContent='자동 복사가 안 돼요. 코드를 길게 눌러 직접 복사해 주세요.'}})}catch(e){try{document.execCommand('copy');ok()}catch(e2){}}return}
-if(t.id==='impshow'){$('#xbox').innerHTML=`<textarea class="code" id="icode" placeholder="KAIDAN1:로 시작하는 코드를 붙여 넣으세요"></textarea><div class="row"><button class="btn" id="imp">이 기록으로 바꾸기</button></div><p class="note" id="imsg">지금 이 기기의 기록은 붙여 넣은 기록으로 바뀌어요.</p>`;return}
-if(t.id==='imp'){const v=($('#icode').value||'').trim();try{if(!v.startsWith('KAIDAN1:'))throw 0;const o=JSON.parse(decodeURIComponent(escape(atob(v.slice(8)))));if(!o||typeof o.st!=='object'||typeof o.ui!=='object')throw 0;
+if(t.id==='impshow'){$('#xbox').innerHTML=`<textarea class="code" id="icode" placeholder="KAIDAN으로 시작하는 코드를 붙여 넣으세요"></textarea><div class="row"><button class="btn" id="imp">이 기록으로 바꾸기</button></div><p class="note" id="imsg">지금 이 기기의 기록은 붙여 넣은 기록으로 바뀌어요.</p>`;return}
+if(t.id==='imp'){const v=($('#icode').value||'').replace(/\s/g,'');try{const v2=v.startsWith('KAIDAN2:');if(!v2&&!v.startsWith('KAIDAN1:'))throw 0;const o=JSON.parse(decodeURIComponent(escape(atob(v.slice(8)))));if(v2){if(!o||typeof o.all!=='object')throw 0}else if(!o||typeof o.st!=='object'||typeof o.ui!=='object')throw 0;
 if(!t.dataset.sure){t.dataset.sure=1;t.textContent='한 번 더 누르면 바뀌어요';return}
-st=o.st;ui=o.ui;save();saveUi();try{localStorage.setItem('kaidan-res',JSON.stringify(o.r||{}))}catch(e){}review();$('#rsmsg').textContent='기록을 가져왔어요.'}catch(e){$('#imsg').textContent='코드가 올바르지 않아요. 처음부터 끝까지 빠짐없이 붙여 넣었는지 확인해 주세요.'}return}
+if(v2){try{const del=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^(kaidan-|jp_)/.test(k))del.push(k)}del.forEach(k=>localStorage.removeItem(k));for(const k in o.all)if(/^(kaidan-|jp_)/.test(k))localStorage.setItem(k,o.all[k])}catch(e){}try{st=JSON.parse(localStorage.getItem('kaidan-st')||'{}')}catch(e){st={}}try{ui=JSON.parse(localStorage.getItem('kaidan-ui')||'{}')}catch(e){ui={}}}else{st=o.st;ui=o.ui;save();saveUi();try{localStorage.setItem('kaidan-res',JSON.stringify(o.r||{}))}catch(e){}}review();$('#rsmsg').textContent='기록을 가져왔어요.'}catch(e){$('#imsg').textContent='코드가 올바르지 않아요. 처음부터 끝까지 빠짐없이 붙여 넣었는지 확인해 주세요.'}return}
 if(t.id==='reset'){if(t.dataset.sure){st={};save();review();$('#rsmsg').textContent='기록을 지웠어요.'}else{t.dataset.sure=1;t.textContent='한 번 더 누르면 정말 지워요'}return}
 });
 $('#lvsw').addEventListener('click',e=>{const b=e.target.closest('[data-lv]');if(!b||b.dataset.lv===LV)return;LV=b.dataset.lv;ui.lv=LV;saveUi();MK=null;DR=null;if(location.hash==='#home'||!location.hash)route();else location.hash='home';window.scrollTo(0,0)});
@@ -399,6 +418,6 @@ if(r==='quiz'&&/^[1-4]$/.test(e.key)){const b=app.querySelectorAll('.opts button
 if(r==='quiz'&&e.key==='Enter'&&$('#nx'))quiz();
 if(MODS[r]&&MODS[r].kind==='kana'&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){const b=app.querySelector(`[data-kmove="${e.key==='ArrowRight'?1:-1}"]`);if(b)b.click()}
 });
-window.ruby=ruby;window.getLV=()=>LV;window.noR=noR;
+window.ruby=ruby;window.getLV=()=>LV;window.noR=noR;window.rateHtml=rateHtml;
 route();
 }

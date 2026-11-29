@@ -24,7 +24,10 @@ root.addEventListener('click',e=>{if(e.target===root)close()});
 root.querySelector('.wr-x').onclick=close;
 root.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 return root}
-function geom(d){const p=el('path',{d});const svg=el('svg',{});svg.style.cssText='position:absolute;width:0;height:0';document.body.appendChild(svg);svg.appendChild(p);const L=p.getTotalLength(),a=p.getPointAtLength(0),b=p.getPointAtLength(L);svg.remove();return{L,a:{x:a.x,y:a.y},b:{x:b.x,y:b.y}}}
+function geom(d){const p=el('path',{d});const svg=el('svg',{});svg.style.cssText='position:absolute;width:0;height:0';document.body.appendChild(svg);svg.appendChild(p);const L=p.getTotalLength(),a=p.getPointAtLength(0),b=p.getPointAtLength(L);const sm=[];for(let i=0;i<SNP;i++){const q=p.getPointAtLength(L*i/(SNP-1));sm.push({x:q.x,y:q.y})}svg.remove();return{L,a:{x:a.x,y:a.y},b:{x:b.x,y:b.y},sm}}
+// 획 모양 비교: 같은 간격으로 SNP개 점을 뽑아 평균 거리를 재요
+const SNP=16;
+function resample(s){const d=[0];for(let i=1;i<s.length;i++)d.push(d[i-1]+Math.hypot(s[i].x-s[i-1].x,s[i].y-s[i-1].y));const T=d[d.length-1]||1,out=[];let j=0;for(let i=0;i<SNP;i++){const t=T*i/(SNP-1);while(j<s.length-2&&d[j+1]<t)j++;const seg=(d[j+1]-d[j])||1,f=Math.min(1,Math.max(0,(t-d[j])/seg)),A=s[j],B=s[Math.min(j+1,s.length-1)];out.push({x:A.x+(B.x-A.x)*f,y:A.y+(B.y-A.y)*f})}return out}
 function show(i){
 W.i=i;W.user=[];W.cur=null;W.stepN=0;W.timer&&clearTimeout(W.timer);
 const c=W.chars[i];const ps=STROKES[c];W.geo=ps.map(geom);
@@ -55,13 +58,14 @@ const up=()=>{if(!W.cur)return;if(W.cur.length>1||W.user.length===0)W.user.push(
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up)}
 function check(){const ref=W.geo,u=W.user.filter(s=>s.length>1||true);const n=ref.length;
 if(!u.length){msg('먼저 칸 안에 글자를 써 보세요.','bad');return}
-const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);let ok=0;const bad=[];
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);let ok=0;const bad=[],shape=[];
 for(let k=0;k<n;k++){const s=u[k];if(!s){bad.push(k+1);continue}const a=s[0],b=s[s.length-1];const r=ref[k];
-const tol=Math.max(16,Math.min(28,r.L*.35));const far=dist(r.a,r.b)>12;const dirOk=!far||(dist(a,r.a)+dist(b,r.b)<dist(a,r.b)+dist(b,r.a));if(dist(a,r.a)<=tol&&dist(b,r.b)<=tol+6&&dirOk)ok++;else bad.push(k+1)}
+const tol=Math.max(16,Math.min(28,r.L*.35));const far=dist(r.a,r.b)>12;const dirOk=!far||(dist(a,r.a)+dist(b,r.b)<dist(a,r.b)+dist(b,r.a));const us=resample(s.length>1?s:[s[0],s[0]]);const md=us.reduce((x,p,i)=>x+dist(p,r.sm[i]),0)/SNP;const shapeOk=md<=Math.max(11,Math.min(17,r.L*.3));
+if(dist(a,r.a)<=tol&&dist(b,r.b)<=tol+6&&dirOk){if(shapeOk)ok++;else{bad.push(k+1);shape.push(k+1)}}else bad.push(k+1)}
 W.anim.innerHTML='';W.nums.innerHTML='';
 if(u.length!==n){msg(`획 수가 달라요: 쓴 획 ${u.length} / 정답 ${n}획. 획순 보기로 확인하고 다시 써 보세요.`,'bad');return}
-if(ok===n){msg(`잘 썼어요! ${n}획 모두 순서와 방향이 맞아요.`,'good');return}
-msg(`${ok}/${n}획 맞음. ${bad.join(', ')}번째 획의 순서나 방향을 확인해 보세요.`,'bad');
+if(ok===n){msg(`잘 썼어요! ${n}획 모두 순서·방향·모양이 맞아요.`,'good');return}
+const ord=bad.filter(k=>!shape.includes(k));msg(`${ok}/${n}획 맞음. `+(ord.length?`${ord.join(', ')}번째 획의 순서나 방향을 확인해 보세요. `:'')+(shape.length?`${shape.join(', ')}번째 획은 시작과 끝은 맞지만 모양(꺾임·휘어짐)이 달라요.`:''),'bad');
 bad.forEach(k=>drawStroke(k-1,false))}
 window.openWrite=async function(text,hint){
 const chars=[...text].filter(c=>/[぀-ヿ一-鿿々]/.test(c)&&!/[ー]/.test(c));

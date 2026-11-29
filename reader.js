@@ -67,7 +67,7 @@ window.readerPage=function(){if(typeof nav==='function')nav('reader');const app=
 try{text=text||sessionStorage.getItem('jp_reader')||''}catch(e){}
 app.innerHTML=`<h1>붙여넣기 읽기 도우미</h1><p class="lead">읽고 싶은 일본어(뉴스, 블로그 글 등)를 복사해서 붙여 넣으세요. 후리가나를 달고, 단어를 누르면 기본형·품사·뜻을 보여 줘요. 글은 이 기기 브라우저 안에서만 처리되고 어디에도 보내지 않아요.</p>
 <textarea id="rdin" class="jp" rows="6" placeholder="例：今日は朝から雨が降っています。" style="width:100%;font-size:18px;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);box-sizing:border-box">${E(text)}</textarea>
-<div class="row" style="margin:8px 0"><button class="btn" id="rdgo">읽기</button><button class="btn ghost" id="rdfuri">${furi?'후리가나 끄기':'후리가나 켜기'}</button><button class="btn ghost" id="rdclear">지우기</button><button class="btn ghost" id="rdall">전체 듣기</button><button class="btn ghost" id="rdask">글 전체 Claude에게 묻기</button><button class="btn ghost" id="rdaskg">글 전체 ChatGPT에게 묻기</button></div>
+<div class="row" style="margin:8px 0"><button class="btn" id="rdgo">읽기</button><button class="btn ghost" id="rdfuri">${furi?'후리가나 끄기':'후리가나 켜기'}</button><button class="btn ghost" id="rdclear">지우기</button><button class="btn ghost" id="rdall">전체 듣기</button><button class="btn ghost" id="rdask">글 전체 Claude에게 묻기</button><button class="btn ghost" id="rdaskg">글 전체 ChatGPT에게 묻기</button></div>${window.rateHtml?rateHtml():''}
 <details class="g" style="margin:0 0 10px"><summary><span>AI로 해석 보기 사용법 (Claude·ChatGPT)</span><span></span></summary><div class="gb">
 <p>1. 위에 글을 붙여 넣고 "읽기"를 누르세요.</p>
 <p>2. 문장 아래 "Claude" 또는 "ChatGPT" 버튼을 누르면, 쓰고 있는 AI 서비스가 새 탭으로 열리고 해석 질문이 미리 채워져 있어요. 질문은 자연스러운 번역, 직역, 주요 단어, 문법 포인트를 물어봐요.</p>

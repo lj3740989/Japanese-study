@@ -36,7 +36,7 @@ let a=BYID[id];if(!a){const d=dayOf(id);if(!d){cur=null;return list()}app.innerH
 cur=a;ans={};
 app.innerHTML=`<p><button class="btn ghost" data-nback="1">← 기사 목록</button></p>
 <div class="sub">${a.lv} · ${E(a.cat)}${a.date?' · '+dlabel(a.date):''}</div><h1 class="jp${furi?'':' nofuri'}" style="line-height:1.7">${R(a.t)}</h1><p class="lead">${E(a.tk)}</p>
-<div class="row" style="margin:0 0 12px"><button class="btn ghost" data-nfuri="1">${furi?'후리가나 끄기':'후리가나 켜기'}</button><button class="btn ghost" data-nall="1">${openAll?'해석 모두 닫기':'해석 모두 보기'}</button><button class="btn ghost" data-nplay="1">전체 듣기</button></div><div class="note" id="snd"></div>
+<div class="row" style="margin:0 0 12px"><button class="btn ghost" data-nfuri="1">${furi?'후리가나 끄기':'후리가나 켜기'}</button><button class="btn ghost" data-nall="1">${openAll?'해석 모두 닫기':'해석 모두 보기'}</button><button class="btn ghost" data-nplay="1">전체 듣기</button></div>${window.rateHtml?rateHtml():''}<div class="note" id="snd"></div>
 <article class="passage nart">${a.sents.map((s,k)=>sentHtml(a,s,k)).join('')}</article>
 <h2>이 기사의 단어</h2><div class="nwl">${Object.entries(a.words).map(([w,[r,m]])=>`<button class="nwi" data-nw="${E(w)}"><span class="jp">${E(w)}</span><span class="sub">${E(r)}</span><span>${E(m)}</span></button>`).join('')}</div>
 <h2>내용 확인</h2>${a.qs.map((q,k)=>`<div class="qblock"><p class="qq jp${furi?'':' nofuri'}">문제 ${k+1}. ${R(q.q)}</p><div class="opts one">${q.o.map((o,j)=>({o,j})).sort(()=>Math.random()-.5).map(({o,j})=>`<button class="jp" data-nq="${k}" data-nj="${j}">${R(o)}</button>`).join('')}</div><div id="nfb${k}"></div></div>`).join('')}
