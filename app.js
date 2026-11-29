@@ -32,7 +32,7 @@ let st={};try{st=JSON.parse(localStorage.getItem('kaidan-st')||'{}')}catch(e){}
 const save=()=>{try{localStorage.setItem('kaidan-st',JSON.stringify(st))}catch(e){}};
 const key=(m,id)=>m+':'+id;
 const S=(m,id)=>st[key(m,id)]||(st[key(m,id)]={a:0,c:0,w:1});
-// 외움(2): 복습 카드에서 날짜 간격을 두고 맞혀서 다음 복습이 1주 이상 뒤인 것. 학습 중(1): 퀴즈에서 한 번이라도 맞힘
+// 외움(2): 복습 카드 단계가 암기 완료 이상(srs.js stage 참고). 학습 중(1): 퀴즈에서 한 번이라도 맞힘
 const mastery=(m,id)=>{if(window.SRS&&SRS.learned(m+':'+id))return 2;const s=st[key(m,id)];return s&&s.c?1:0};
 const prog=m=>{const it=MODS[m].items;const d=it.filter(i=>mastery(m,i.id)===2).length;return{d,t:it.length,p:Math.round(d/it.length*100)}};
 let ui={};try{ui=JSON.parse(localStorage.getItem('kaidan-ui')||'{}')}catch(e){}
@@ -89,7 +89,7 @@ app.innerHTML=`${window.planHtml?planHtml():''}${installHtml()}<section class="h
 <div class="stairs">${svg}</div></section>
 <h2>학습 순서</h2><div class="path">${ORD().map((m,i)=>{const p=prog(m);return`<a class="step${p.p>=80?' done':''}" href="#${m}"><span class="n">${p.p>=80?'✓':i+1}</span><span><h3>${MODS[m].name}</h3><p>${MODS[m].desc}</p><span class="meter"><i style="width:${p.p}%"></i></span></span><span class="pct">${p.d}/${p.t} 외움</span></a>`}).join('')}</div>
 <h2>실전 연습</h2><div class="path">${[['read','독해',`짧은 글 ${D().READING.length}개를 읽고 문제 풀기`,pdone(PK('read'),D().READING.length)],['listen','청해',`대화 ${D().LISTEN.length}개를 듣고 문제 풀기`,pdone(PK('listen'),D().LISTEN.length)],['types','시험 유형별 연습','실제 시험의 13가지 유형을 하나씩 연습',null],['mock','실전 모의고사','시험 형식으로 풀고 합격 가능성 확인',null]].map(([h,n,d,p],i)=>`<a class="step${p&&p.d===p.t?' done':''}" href="#${h}"><span class="n">${p&&p.d===p.t?'✓':i+8}</span><span><h3>${n}</h3><p>${d}</p>${p?`<span class="meter"><i style="width:${p.d/p.t*100}%"></i></span>`:''}</span><span class="pct">${p?`${p.d}/${p.t} 완료`:h==='types'?'':ui[MB()]!=null?`최고 ${ui[MB()]}점`:'아직 안 봄'}</span></a>`).join('')}</div>
-<div class="box" style="margin-top:20px"><b>이 사이트 쓰는 법</b>각 단계에서 배우기 → 퀴즈를 풀고, 매일 복습 메뉴의 "오늘의 카드"를 하세요. 날짜 간격을 두고 여러 번 맞혀서 다음 복습이 1주 이상 뒤로 잡히면 "외움"으로 표시돼요. 같은 날 여러 번 맞힌 것만으로는 외움이 되지 않아요. 80% 이상 외우면 다음 단계로 넘어가도 좋아요. 7단계까지 끝나면 독해·청해를 풀고, 모의고사에서 합격선을 여유 있게 넘으면 N5 준비 완료예요.</div>`;
+<div class="box" style="margin-top:20px"><b>이 사이트 쓰는 법</b>각 단계에서 배우기 → 퀴즈를 풀고, 매일 복습 메뉴의 "오늘의 카드"를 하세요. 서로 다른 3일 이상 맞히고 처음 맞힌 지 1주가 지나면 "외움"으로 표시돼요. 같은 날 여러 번 맞힌 것만으로는 외움이 되지 않아요. 80% 이상 외우면 다음 단계로 넘어가도 좋아요. 7단계까지 끝나면 독해·청해를 풀고, 모의고사에서 합격선을 여유 있게 넘으면 N5 준비 완료예요.</div>`;
 }
 // ---------- 가나 ----------
 function kana(m){

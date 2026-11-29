@@ -8,8 +8,8 @@ const KN={vocab:'단어',kanji:'한자',grammar:'문법',kana:'가나'};
 function planItems(){const ap=A(),ui=ap.ui(),G=GOALS[ui.goal]?ui.goal:30,g=GOALS[G],S=window.SRS,D=window.DAY;if(!S||!D)return{G,items:[]};
 if(ui.srsNew!==g.nw&&!ui.srsNewManual){ui.srsNew=g.nw;ap.saveUi()}
 const lv=ap.getLV(),ts=S.todayStat(),due=S.dueCount(),items=[];
-const revT=Math.min(g.cap,ts.rev+due);
-if(revT>0)items.push({k:'due',t:`이전에 외운 것 복습 ${revT}장${ts.rev+due>g.cap?` (나머지 ${ts.rev+due-g.cap}장은 내일)`:''}`,m:Math.max(1,Math.round(revT*12/60)),done:due===0||ts.rev>=g.cap,p:Math.min(ts.rev,revT)+'/'+revT});
+const cap=window.SRS&&SRS.revCap?SRS.revCap():g.cap;const revT=Math.min(cap,ts.rev+due);
+if(revT>0)items.push({k:'due',t:`이전에 외운 것 복습 ${revT}장${ts.rev+due>cap?` (나머지 ${ts.rev+due-cap}장은 내일)`:''}`,m:Math.max(1,Math.round(revT*12/60)),done:due===0||ts.rev>=cap,p:Math.min(ts.rev,revT)+'/'+revT});
 const nw=Math.max(0,(ui.srsNew||g.nw));const mix=S.newMix(Math.max(0,nw-ts.newDone));const nwT=Math.min(nw,ts.newDone+Object.values(mix).reduce((a,b)=>a+b,0));
 if(nwT>0){const mx=S.newMix(nw);items.push({k:'new',t:`새 카드 ${nwT}장`+(Object.keys(mx).length?' ('+Object.entries(mx).map(([k,n])=>`${KN[k]||k} ${n}`).join(' · ')+')':''),m:Math.max(1,Math.round(nwT*25/60)),done:ts.newDone>=nwT,p:Math.min(ts.newDone,nwT)+'/'+nwT})}
 const wo=S.wrongOpen(lv)+D.get('wrongtry');if(wo>0){const T=Math.min(g.wr,wo);items.push({k:'wrong',t:`오답 다시 풀기 ${T}문제`,m:T,done:D.get('wrongtry')>=T,p:Math.min(D.get('wrongtry'),T)+'/'+T})}
@@ -52,7 +52,7 @@ app.innerHTML=`<h1>학습 기록</h1><p class="lead">${lv} 기준이에요. 위�
 <div class="tile"><span class="tl">${lv} 전체 외움</span><span class="tv">${pct(allL,allN)||0}<small>%</small></span><span class="ts">${allL} / ${allN}</span></div>
 </div>
 <h2>최근 30일 학습량</h2><p class="note">카드 복습, 퀴즈, 문제 풀이, 기사 읽기를 합친 개수예요. 막대에 손가락을 올리면 날짜별 숫자가 보여요.</p>${barChart(days,log)}
-<h2>${lv} 진도</h2><p class="note">진한 부분은 외움(다음 복습이 1주 이상 뒤), 옅은 부분은 학습 중이에요. 복습 카드 ${nCard}장.</p>
+<h2>${lv} 진도</h2><p class="note">진한 부분은 암기 완료(서로 다른 3일 이상 맞히고 처음 맞힌 지 1주 지남), 옅은 부분은 학습·복습 중이에요. 복습 카드 ${nCard}장.</p>
 <div class="prg">${mods.map(x=>`<div class="pr"><span class="prn">${E(x.name)}</span><span class="prb" title="외움 ${x.l} · 학습 중 ${x.s} · 전체 ${x.n}"><i class="l" style="width:${x.l/x.n*100}%"></i><i class="s" style="width:${x.s/x.n*100}%"></i></span><span class="prv">${x.l} / ${x.n}<small> · 학습 중 ${x.s}</small></span></div>`).join('')}</div>
 <h2>영역별 정답률</h2><p class="note">독해·청해·유형별 연습·모의고사에서 푼 문제 기준이에요. "최근"은 마지막 50문제예요.</p>
 <div class="acc"><div class="acr ach"><span>영역</span><span>전체</span><span>최근</span><span>푼 문제</span></div>${secs.map(s=>{const a=acc[s];const r=a&&a.r.length?pct(a.r.reduce((x,y)=>x+y,0),a.r.length):null;return`<div class="acr"><span>${s}</span><span>${a?pct(a.c,a.t)+'%':'-'}</span><span>${r!=null?r+'%':'-'}${r!=null&&r<60&&a.r.length>=10?' <b class="lo">보강 필요</b>':''}</span><span>${a?a.t:0}</span></div>`}).join('')}</div>

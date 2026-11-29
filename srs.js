@@ -21,16 +21,24 @@ else if(!c.reps){n.iv=g===1?1:g===2?Math.max(2,c.iv||1):4}
 else{const b=Math.max(1,c.iv);n.iv=g===1?Math.max(b+1,Math.round(b*1.2)):g===2?Math.max(b+1,Math.round(b*c.ef)):Math.max(b+2,Math.round(b*c.ef*1.3))}
 n.ef=Math.max(1.3,c.ef+(g===1?-.15:g===3?.15:0));n.reps=c.reps+1;n.due=Date.now()+n.iv*DMS;return n}
 const ivText=c=>!c.iv?'10분':c.iv<30?c.iv+'일':c.iv<365?Math.round(c.iv/30)+'개월':Math.round(c.iv/365*10)/10+'년';
-function review(key,g,isNew){const c=next(cards[key],g);c.last=Date.now();cards[key]=c;saveC();
+// 학습 단계 기록: okn=맞힌 날짜 수, okd=마지막으로 맞힌 날, f0=처음 맞힌 시각, mg=맞혔을 때 직전 복습과의 최대 간격(일)
+function track(prev,n,g){const now=Date.now();if(g>0){if(n.okd!==today()){n.okn=(prev&&prev.okn||0)+1;n.okd=today()}if(!n.f0)n.f0=now;if(prev&&prev.last)n.mg=Math.max(n.mg||0,(now-prev.last)/DMS)}n.last=now;return n}
+function grade(key,g){const prev=cards[key];const n=track(prev,next(prev,g),g);cards[key]=n;return n}
+function review(key,g,isNew){grade(key,g);saveC();
 const d=meta.day===today()?meta:(meta={day:today(),newDone:0,rev:0,hist:meta.hist||{}});if(!isNew)d.rev++;d.hist[today()]=(d.hist[today()]||0)+1;saveM();window.DAY&&DAY.inc('card')}
 // 외움 판정: 날짜 간격을 두고 여러 번 맞혀서 다음 복습이 7일 이상 뒤로 잡힌 카드
-const learned=key=>{const c=cards[key];return !!(c&&c.reps&&c.iv>=7)};
+// 단계: 0 미학습 · 1 학습 중 · 2 복습 중(다른 날 또 맞힘) · 3 암기 완료(3일 이상 다른 날에 맞히고, 처음 맞힌 지 7일 이상) · 4 장기 기억(30일 넘게 지나서도 맞힘)
+// 옛 기록(okn 없음)은 맞힌 날을 1일로 봐요
+function stage(key){const c=cards[key];if(!c)return 0;const okn=c.okn!=null?c.okn:(c.reps?1:0);if(!c.reps||okn<2)return 1;
+if(okn>=3&&c.f0&&Date.now()-c.f0>=7*DMS)return (c.mg||0)>=30?4:3;return 2}
+const STAGE=['미학습','학습 중','복습 중','암기 완료','장기 기억'];
+const learned=key=>stage(key)>=3;
 const seen=key=>!!cards[key];
 // 퀴즈에서 맞히고 틀린 것도 카드에 반영: 새 카드이거나 복습 날짜가 된 카드만 (같은 날 반복으로 외움이 되지 않게)
 function onQuiz(m,id,ok){const k=m+':'+id,c=cards[k];
-if(!c){cards[k]=ok?{...next(null,2),iv:1,due:Date.now()+DMS,last:Date.now()}:{...next(null,0),last:Date.now()};saveC();return}
-if(!ok){cards[k]={...next(c,0),last:Date.now()};saveC();return}
-if(c.due<=Date.now()){cards[k]={...next(c,2),last:Date.now()};saveC()}}
+if(!c){if(ok){const n=track(null,{...next(null,2),iv:1,due:Date.now()+DMS},2);cards[k]=n}else grade(k,0);saveC();return}
+if(!ok){grade(k,0);saveC();return}
+if(c.due<=Date.now()){grade(k,2);saveC()}}
 
 // ---------- 내 단어장 ----------
 let my=load('kaidan-my',[]);const saveMy=()=>store('kaidan-my',my);
@@ -56,6 +64,9 @@ return null}
 // ---------- 오늘의 카드 ----------
 const NEWOPT=[5,10,15,20,30];
 const newPerDay=()=>A().ui().srsNew||10;
+const CAP={15:30,30:60,60:150};const revCap=()=>CAP[A().ui().goal]||60;
+const revDone=()=>meta.day===today()?(meta.rev||0):0;
+const revLeft=()=>Math.max(0,revCap()-revDone()+(meta.day===today()?(meta.extra||0):0));
 const newLeft=()=>Math.max(0,newPerDay()-(meta.day===today()?meta.newDone:0));
 function dueList(){const now=Date.now();return Object.entries(cards).filter(([k,c])=>c.due<=now&&info(k)).sort((a,b)=>a[1].due-b[1].due).map(([k])=>k)}
 // 새 카드: 지금 레벨의 학습 순서(가나→단어→한자→문법)대로, 아직 카드가 없는 것
@@ -79,16 +90,17 @@ if(SS){const n=SS.done;SS=null;app.innerHTML=`<h1>오늘 카드 끝!</h1><p clas
 reviewHub()};
 
 // ---------- 복습 홈 (복습 메뉴) ----------
-function reviewHub(){const ap=A(),app=document.getElementById('app');const due=dueList(),nl=newLeft(),lv=ap.getLV();
+function reviewHub(){const ap=A(),app=document.getElementById('app');const due=dueList(),nl=newLeft(),lv=ap.getLV(),rl=revLeft();const st=[0,0,0,0,0];Object.keys(cards).forEach(k=>st[stage(k)]++);
 const total=Object.keys(cards).length,lrn=Object.keys(cards).filter(learned).length;
 const wOpen=wrong.filter(w=>!w.done),wLv=wOpen.filter(w=>w.lv===lv);const weak=ap.weakList();
 const h=(meta.hist||{});const last7=[...Array(7)].map((_,i)=>{const d=new Date(Date.now()-(6-i)*DMS);const k=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();return[d.getDate(),h[k]||0]});const mx=Math.max(1,...last7.map(x=>x[1]));
 app.innerHTML=`<h1>복습</h1><p class="lead">외운 것을 잊기 직전에 다시 보는 "간격 반복" 방식이에요. 맞힐수록 다음 복습이 1일 → 3일 → 1주 → 몇 주 뒤로 멀어지고, 잊으면 다시 가까워져요.</p>
 <div class="hubs">
-<div class="hub"><h3>오늘의 카드</h3><p class="big">${due.length}<small>장 복습</small> · ${nl}<small>장 새 카드</small></p>
-<div class="row">${due.length?`<button class="btn" data-srstart="due">복습 시작</button>`:''}${nl?`<button class="btn${due.length?' ghost':''}" data-srstart="new">새 카드 ${nl}장 (${lv})</button>`:''}${!due.length&&!nl?'<span class="sub">오늘 할 카드를 모두 끝냈어요!</span>':''}</div>
+<div class="hub"><h3>오늘의 카드</h3><p class="big">${Math.min(due.length,rl)}<small>장 복습</small> · ${nl}<small>장 새 카드</small></p>
+${due.length>rl?`<p class="note">밀린 카드 ${due.length}장 중 오늘 목표(하루 ${revCap()}장)만큼만 해요. ${rl?`나머지 ${due.length-rl}장은 내일 이어서 나와요.`:'오늘 목표 복습량을 다 했어요.'}</p>`:''}
+<div class="row">${due.length&&rl?`<button class="btn" data-srstart="due">복습 시작</button>`:''}${due.length&&!rl?`<button class="btn ghost" data-srstart="more">그래도 20장 더 복습</button>`:''}${nl?`<button class="btn${due.length?' ghost':''}" data-srstart="new">새 카드 ${nl}장 (${lv})</button>`:''}${(!due.length||!rl)&&!nl?'<span class="sub">오늘 할 카드를 모두 끝냈어요!</span>':''}</div>
 <div class="chips srnew"><span class="sub">하루 새 카드</span>${NEWOPT.map(n=>`<button class="chip${newPerDay()===n?' on':''}" data-srnew="${n}">${n}</button>`).join('')}</div>
-<p class="note">카드 ${total}장 중 ${lrn}장 외움 (다음 복습이 1주 이상 뒤인 카드). 퀴즈에서 처음 본 단어도 자동으로 카드가 돼요.</p>
+<div class="stg">${[1,2,3,4].map(i=>`<span><b>${st[i]}</b>${STAGE[i]}</span>`).join('')}</div><p class="note">카드 ${total}장. 암기 완료 = 서로 다른 3일 이상 맞히고 처음 맞힌 지 1주가 지난 카드, 장기 기억 = 한 달 넘게 지나서도 맞힌 카드예요. 같은 날 여러 번 맞히거나 처음부터 "쉬움"을 눌러도 바로 암기 완료가 되지 않아요.</p>
 <p class="sub" style="margin:10px 0 0">최근 7일 복습한 카드 수</p><div class="bars" aria-label="최근 7일 복습 수">${last7.map(([d,n])=>`<span title="${n}장"><i style="height:${n/mx*100}%"></i><em>${d}</em></span>`).join('')}</div></div>
 <div class="hub"><h3>오답노트</h3><p class="big">${wLv.length}<small>문제 (${lv})</small>${wOpen.length!==wLv.length?` · 전체 ${wOpen.length}`:''}</p><p class="sub">유형별 연습·모의고사에서 틀린 문제가 모여요. 다시 풀어서 두 번 연속 맞히면 "해결"로 넘어가요.</p><div class="row"><a class="btn${wLv.length?'':' ghost'}" href="#wrong">오답노트 열기</a></div>
 ${weak.length?`<p class="sub" style="margin-top:10px">퀴즈에서 틀린 단어·한자·문법 ${weak.length}개</p><div class="row"><button class="btn ghost" id="rv">퀴즈로 복습</button><button class="btn ghost" data-srstart="weak">카드로 복습</button></div>`:''}</div>
@@ -165,13 +177,14 @@ if(d.mysave){const v=id=>(document.getElementById(id).value||'').trim();if(!v('m
 });
 let SS_NEW=new Set();
 function startKind(k){const ap=A();let keys=[],label='';
-if(k==='due'){keys=dueList();label='오늘의 복습'}
+if(k==='due'){keys=dueList().slice(0,revLeft());label='오늘의 복습'}
+else if(k==='more'){if(meta.day!==today()){meta={day:today(),newDone:0,rev:0,hist:meta.hist||{}}}meta.extra=(meta.extra||0)+20;saveM();keys=dueList().slice(0,revLeft());label='추가 복습'}
 else if(k==='new'){keys=newList(newLeft());label='새 카드';SS_NEW=new Set(keys)}
 else if(k==='weak'){keys=ap.weakList().map(([m,id])=>m+':'+id);label='틀린 것 카드'}
 else if(k==='my'){keys=my.map(x=>myKey(x.w));label='내 단어'}
-if(!keys.length)return false;startSession(k==='due'||k==='new'?keys:ap.shuffle(keys),label);window.scrollTo(0,0);return true}
+if(!keys.length)return false;startSession(k==='due'||k==='new'||k==='more'?keys:ap.shuffle(keys),label);window.scrollTo(0,0);return true}
 function startWrong(){const ap=A(),lv=ap.getLV();const qs=ap.shuffle(wrong.filter(w=>w.lv===lv&&!w.done));if(!qs.length)return;WR={qs,i:0,ok:0};if(location.hash!=='#wrong')location.hash='wrong';else wrongPage()}
 
-window.SRS={start:startKind,startWrong,newMix,wrongOpen:lv=>wrong.filter(w=>w.lv===lv&&!w.done).length,todayStat:()=>meta.day===today()?{rev:meta.rev||0,newDone:meta.newDone||0}:{rev:0,newDone:0},onQuiz,addWrong,okWrong,learned,seen,reload,dueCount:()=>dueList().length,newLeft,info,cards:()=>cards};
+window.SRS={stage,STAGE,revCap,revLeft,start:startKind,startWrong,newMix,wrongOpen:lv=>wrong.filter(w=>w.lv===lv&&!w.done).length,todayStat:()=>meta.day===today()?{rev:meta.rev||0,newDone:meta.newDone||0}:{rev:0,newDone:0},onQuiz,addWrong,okWrong,learned,seen,reload,dueCount:()=>dueList().length,newLeft,info,cards:()=>cards};
 if(/^#(cards|wrong|mywords|review)/.test(location.hash))window.dispatchEvent(new HashChangeEvent('hashchange'));
 }
