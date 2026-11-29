@@ -179,7 +179,7 @@ button.step{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer
 .npc{background:var(--paper);border:2px solid var(--ink);border-radius:12px;padding:12px 16px;max-width:440px;width:100%;box-shadow:0 -4px 20px rgba(0,0,0,.2)}
 /* 붙여넣기 읽기 도우미 */
 .rw{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;line-height:inherit;border-bottom:2px dotted var(--sub)}
-.rw.kN5{border-bottom:2px solid #6aa84f}.rw.kN4{border-bottom:2px solid #3d85c6}.rw.kN3{border-bottom:2px solid #e0a63a}.rw.kN2{border-bottom:2px solid var(--red)}
+.rw.kN5{border-bottom:2px solid #6aa84f}.rw.kN4{border-bottom:2px solid #3d85c6}.rw.kN3{border-bottom:2px solid #e0a63a}.rw.kN2{border-bottom:2px solid var(--red)}.rw.kN1{border-bottom:2px solid #8e44ad}
 a.say{text-decoration:none;display:inline-flex;align-items:center}
 a.nwi{text-decoration:none}
 .nlink{text-decoration:none;border-style:dashed}

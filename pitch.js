@@ -23,8 +23,8 @@ let PAIRS=null;
 function pairs(){if(PAIRS)return PAIRS;const by={};for(const k in D()){const[jp,rd]=k.split('|');const v=D()[k];const n=Array.isArray(v)?v[0]:v;(by[rd]=by[rd]||[]).push({jp,rd,n})}
   PAIRS=Object.values(by).filter(g=>g.length>1&&new Set(g.map(x=>x.n)).size>1).map(g=>{const seen=new Set();return g.filter(x=>!seen.has(x.n)&&seen.add(x.n))}).filter(g=>g.length>1);
   const lv=lvMap();PAIRS.sort((a,b)=>score(a,lv)-score(b,lv)||a[0].rd.length-b[0].rd.length);return PAIRS}
-function lvMap(){const m={};const ap=A();if(!ap)return m;for(const L of ['N5','N4','N3','N2']){const V=L==='N5'?window.VOCAB:(window[L]||{}).VOCAB;(V||[]).forEach(g=>String(g[1]).split('\n').forEach(l=>{const p=l.split('|');if(p[0]&&!m[p[0]])m[p[0]]=L}))}return m}
-const LVN={N5:0,N4:1,N3:2,N2:3};
+function lvMap(){const m={};const ap=A();if(!ap)return m;for(const L of ['N5','N4','N3','N2','N1']){const V=L==='N5'?window.VOCAB:(window[L]||{}).VOCAB;(V||[]).forEach(g=>String(g[1]).split('\n').forEach(l=>{const p=l.split('|');if(p[0]&&!m[p[0]])m[p[0]]=L}))}return m}
+const LVN={N5:0,N4:1,N3:2,N2:3,N1:4};
 function score(g,lv){return Math.max(...g.map(x=>LVN[lv[x.jp]]??4))}
 function lvVocab(L){const V=L==='N5'?window.VOCAB:(window[L]||{}).VOCAB;const out=[];(V||[]).forEach(g=>String(g[1]).split('\n').forEach(l=>{const p=l.split('|');if(p.length>=3){const jp=p[0].trim(),rd=p[1].trim()||jp;const x=get(jp,rd);if(x&&morae(rd).length>=2&&morae(rd).length<=5)out.push({jp,rd,ko:p[2],n:x.n,alt:x.alt})}}));return out}
 // ---------- 화면 ----------

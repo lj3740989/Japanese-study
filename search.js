@@ -26,7 +26,7 @@ return out}
 const LVO={N5:0,N4:1,N3:2,N2:3,N1:4};
 function render(){const app=document.getElementById('app');A().nav('search');const u=A().ui();const qv=u.sq||'';
 app.innerHTML=`<h1>검색</h1><form id="sqf" autocomplete="off"><input class="field" id="sq" type="search" placeholder="예: 食, たべる, taberu, 먹다" value="${E(qv)}" lang="ja"></form>
-<p class="note">일본어(한자·히라가나·가타카나), 로마자, 한국어 뜻으로 찾을 수 있어요. N5~N2 단어·한자·문법·예문·동사·회화를 한 번에 찾아요.</p><div id="sres">${results(qv)}</div>`;
+<p class="note">일본어(한자·히라가나·가타카나), 로마자, 한국어 뜻으로 찾을 수 있어요. N5~N1 단어·한자·문법·예문·동사·회화를 한 번에 찾아요.</p><div id="sres">${results(qv)}</div>`;
 const inp=document.getElementById('sq');inp.focus();inp.setSelectionRange(qv.length,qv.length);let tm=null;
 inp.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>{u.sq=inp.value;A().saveUi();document.getElementById('sres').innerHTML=results(inp.value)},180)});
 document.getElementById('sqf').onsubmit=e=>{e.preventDefault();inp.blur()}}

@@ -14,7 +14,7 @@ if(window.kuromoji)go();else{const s=document.createElement('script');s.src='ven
 const EXTRA={'子ども':'아이','友だち':'친구','入り口':'입구','お願い':'부탁','一緒':'함께','多く':'많음, 대부분','気':'기운, 마음','身':'몸','市':'시(도시)','元':'원래, 근원','例':'예','最も':'가장','たち':'~들'};
 const BASIC={'なる':'되다','いう':'말하다, ~라고 하다','よる':'(~に よる) ~에 의하다, ~에 따르다','する':'하다','ある':'있다(사물)','いる':'있다(사람·동물)','くる':'오다','いく':'가다','できる':'할 수 있다, 생기다','おく':'두다, (~ておく) ~해 두다','みる':'보다, (~てみる) ~해 보다','しまう':'끝내다, (~てしまう) ~해 버리다','もらう':'받다','くれる':'(남이 나에게) 주다','あげる':'(내가 남에게) 주다','こと':'것, 일','もの':'것, 물건','ところ':'곳, 참','とき':'때','ため':'위함, 때문','よう':'모양, ~처럼','ほう':'쪽, 편','わけ':'이유, 까닭','はず':'~할 터, 당연함','つもり':'생각, 작정','まま':'~한 채','ない':'없다','いい':'좋다','よい':'좋다'};
 function buildDict(){if(dict)return dict;dict={w:{},r:{},rk:{}};
-const lv=[['N5',window.VOCAB],['N4',window.N4&&N4.VOCAB],['N3',window.N3&&N3.VOCAB],['N2',window.N2&&N2.VOCAB]];
+const lv=[['N5',window.VOCAB],['N4',window.N4&&N4.VOCAB],['N3',window.N3&&N3.VOCAB],['N2',window.N2&&N2.VOCAB],['N1',window.N1&&N1.VOCAB]];
 for(const [l,V] of lv){if(!V)continue;for(const [c,s] of V)for(const line of s.split('\n')){const [w,r,ko]=line.split('|');if(!w||!ko)continue;const k=w.replace(/[～〜]/g,'');const e={w:k,r,ko,lv:l};
 for(const x of [k,k.replace(/する$/,'')])if(x&&!dict.w[x])dict.w[x]=e;if(r&&!KJ.test(k)&&!dict.r[r])dict.r[r]=e;if(r&&KJ.test(k)){const rr=r.split('・')[0];(dict.rk[rr]=dict.rk[rr]||[]).push(e)}}}
 for(const [w,ko] of Object.entries(BASIC))if(!dict.w[w])dict.w[w]={w,r:w,ko,lv:'N5'};
@@ -22,7 +22,7 @@ for(const a of (window.NEWS||[]))for(const [w,[r,ko]] of Object.entries(a.words|
 for(const [w,ko] of Object.entries(EXTRA))if(!dict.w[w])dict.w[w]={w,r:'',ko,lv:''};
 return dict}
 function buildGram(){if(gram)return gram;gram=[];
-const G=[['N5',window.GRAMMAR],['N4',window.N4&&N4.GRAMMAR],['N3',window.N3&&N3.GRAMMAR],['N2',window.N2&&N2.GRAMMAR]];
+const G=[['N5',window.GRAMMAR],['N4',window.N4&&N4.GRAMMAR],['N3',window.N3&&N3.GRAMMAR],['N2',window.N2&&N2.GRAMMAR],['N1',window.N1&&N1.GRAMMAR]];
 for(const [l,gr] of G){if(!gr)continue;for(const [c,items] of gr)for(const it of items){for(let p of it.t.split(/\s*\/\s*/)){p=p.replace(/\(.*?\)|（.*?）|<.*?>/g,'').replace(/[～〜\s]/g,'');if(p.length<2||(p.length<3&&!KJ.test(p)))continue;if(/[가-힣]/.test(p))continue;gram.push({p,t:it.t,m:it.m,lv:l})}}}
 gram.sort((a,b)=>b.p.length-a.p.length);return gram}
 function look(t){const D=buildDict();const b=t.basic_form&&t.basic_form!=='*'?t.basic_form:t.surface_form;
@@ -40,7 +40,7 @@ const gptUrl=t=>'https://chatgpt.com/?q='+encodeURIComponent(ASK(t));
 function sentences(ts){const out=[];let cur=[];for(const t of ts){cur.push(t);if(/^[。！？!?]$/.test(t.surface_form)||t.surface_form.includes('\n')){out.push(cur);cur=[]}}if(cur.length)out.push(cur);return out.filter(s=>s.some(t=>t.surface_form.trim()))}
 function render(){const app=document.getElementById('app');
 if(!tokens.length){app.querySelector('#rdout').innerHTML='';return}
-const S=sentences(tokens);const seen={},unknown={},kata={};let total=0,known=0;const lvc={N5:0,N4:0,N3:0,N2:0};
+const S=sentences(tokens);const seen={},unknown={},kata={};let total=0,known=0;const lvc={N5:0,N4:0,N3:0,N2:0,N1:0};
 const html=S.map((s,si)=>{const sent=s.map(t=>t.surface_form).join('');
 const body=s.map((t,ti)=>{const surf=t.surface_form;if(surf==='\n')return'';const pos=t.pos;const rt=furi?rubyTok(surf,t.reading):E(surf);
 if(!CLICK.has(pos)||!/[\u3040-\u30ff\u4e00-\u9fff]/.test(surf))return rt;
@@ -49,7 +49,7 @@ if(!seen[b]&&!['非自立','数','接尾','代名詞','固有名詞'].includes(t
 return `<button class="rw${e?' k'+e.lv:''}" data-rw="${si}:${ti}">${rt}</button>`}).join('');
 return `<div class="ns"><p class="jp">${body}</p><div class="nsb"><button class="say" data-rsay="${si}">듣기</button><a class="say" href="${claudeUrl(sent.trim())}" target="_blank" rel="noopener">Claude</a><a class="say" href="${gptUrl(sent.trim())}" target="_blank" rel="noopener">ChatGPT</a><button class="say" data-rcopy="${si}">질문 복사</button><a class="say" href="https://papago.naver.com/?sk=ja&tk=ko&st=${encodeURIComponent(sent.trim())}" target="_blank" rel="noopener">파파고</a></div></div>`}).join('');
 const plain=tokens.map(t=>t.surface_form).join('');const G=buildGram().filter(g=>plain.includes(g.p));const gs=[];const used=new Set();for(const g of G){if(used.has(g.t))continue;if(gs.some(x=>x.p.includes(g.p)))continue;used.add(g.t);gs.push(g)}
-app.querySelector('#rdout').innerHTML=`<div class="box"><b>이 글의 단어</b>내용어 ${total}개 중 사이트 단어장·기본어로 뜻을 볼 수 있는 단어 ${known}개 (N5 ${lvc.N5} · N4 ${lvc.N4} · N3 ${lvc.N3} · N2 ${lvc.N2}). 밑줄 색: <span class="rw kN5">N5</span> <span class="rw kN4">N4</span> <span class="rw kN3">N3</span> <span class="rw kN2">N2</span> <span class="rw">단어장에 없음</span></div>
+app.querySelector('#rdout').innerHTML=`<div class="box"><b>이 글의 단어</b>내용어 ${total}개 중 사이트 단어장·기본어로 뜻을 볼 수 있는 단어 ${known}개 (N5 ${lvc.N5} · N4 ${lvc.N4} · N3 ${lvc.N3} · N2 ${lvc.N2} · N1 ${lvc.N1}). 밑줄 색: <span class="rw kN5">N5</span> <span class="rw kN4">N4</span> <span class="rw kN3">N3</span> <span class="rw kN2">N2</span> <span class="rw kN1">N1</span> <span class="rw">단어장에 없음</span></div>
 <article class="passage nart${furi?'':' nofuri'}">${html}</article>
 ${gs.length?`<h2>이 글에 나온 문법</h2><div class="nwl">${gs.slice(0,30).map(g=>`<div class="nwi"><span class="jp">${E(g.t)}</span><span>${E(g.m)}</span><span class="sub">${g.lv}</span></div>`).join('')}</div><p class="sub">글자가 같아서 자동으로 찾은 거라 실제로는 다른 뜻일 수도 있어요.</p>`:''}
 ${Object.keys(unknown).length?`<h2>N2 단어장 밖의 단어</h2><p class="sub">실제 기사에는 JLPT N2 범위를 넘는 단어(N1·전문 용어·고유 표현)가 꽤 나와요. 모르는 게 정상이니 사전으로 확인하세요.</p><div class="nwl">${Object.entries(unknown).slice(0,80).map(([w,r])=>`<a class="nwi" href="https://ja.dict.naver.com/#/search?query=${encodeURIComponent(w)}" target="_blank" rel="noopener"><span class="jp">${E(w)}</span><span class="sub">${E(r)}</span><span>사전에서 찾기 →</span></a>`).join('')}</div>`:''}
@@ -79,7 +79,7 @@ app.innerHTML=`<h1>붙여넣기 읽기 도우미</h1><p class="lead">읽고 싶�
 <div class="note" id="rdmsg">처음 한 번은 분석 사전(약 18MB)을 내려받느라 시간이 조금 걸려요. 그다음부터는 빨라요.</div>
 <div id="rdout"></div>
 <div class="box" style="margin-top:14px"><b>읽을거리 찾기</b><a href="https://www3.nhk.or.jp/news/easy/" target="_blank" rel="noopener">NHK NEWS WEB EASY</a>(쉬운 뉴스)부터 시작해서, 익숙해지면 <a href="https://www3.nhk.or.jp/news/" target="_blank" rel="noopener">NHK NEWS WEB</a>으로 넘어가 보세요.</div>
-<p class="sub" style="margin-top:10px">형태소 분석: kuromoji.js (Apache License 2.0), mecab-ipadic. 단어 뜻은 이 사이트 단어장(N5~N2)에서 찾아요. "Claude"·"ChatGPT" 버튼을 누르면 새 대화에 해석 질문이 채워진 채로 열려요(각 서비스 계정 필요). 질문이 채워지지 않으면 "질문 복사"로 복사해 붙여 넣으세요. 자동 분석이라 읽기나 단어 나누기가 가끔 틀릴 수 있어요.</p>`;
+<p class="sub" style="margin-top:10px">형태소 분석: kuromoji.js (Apache License 2.0), mecab-ipadic. 단어 뜻은 이 사이트 단어장(N5~N1)에서 찾아요. "Claude"·"ChatGPT" 버튼을 누르면 새 대화에 해석 질문이 채워진 채로 열려요(각 서비스 계정 필요). 질문이 채워지지 않으면 "질문 복사"로 복사해 붙여 넣으세요. 자동 분석이라 읽기나 단어 나누기가 가끔 틀릴 수 있어요.</p>`;
 if(tokens.length)render()};
 async function run(){const ta=document.getElementById('rdin');text=ta.value;try{sessionStorage.setItem('jp_reader',text)}catch(e){}
 const msg=document.getElementById('rdmsg');if(!text.trim()){msg.textContent='먼저 일본어 글을 붙여 넣어 주세요.';return}
