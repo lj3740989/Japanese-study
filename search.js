@@ -12,7 +12,7 @@ if(md.kind==='vocab')md.items.forEach(x=>I.vocab.push({m,lv,x,jp:x.jp,rd:h(x.rea
 if(md.kind==='grammar')md.items.forEach(x=>{I.grammar.push({m,lv,x,jp:x.jp,rd:h(x.jp),ko:x.ko+' '+(x.o.d||'')});(x.o.ex||[]).forEach(e=>I.ex.push({lv,src:lv+' 문법 「'+x.jp+'」',href:'#'+m,jp:e[0],rd:h(e[1]||''),ko:e[2]||''}))})}
 (window.VERBS||[]).forEach(v=>I.verb.push({v,lv:v.lv,jp:v.w,rd:h(v.r),ko:v.ko}));
 (window.COMPARE||[]).forEach(c=>{I.cmp.push({c,lv:c.lv,jp:c.t,rd:h(c.t),ko:c.sum});c.items.forEach(it=>it.ex.forEach(e=>I.ex.push({lv:c.lv,src:'문법 비교 「'+c.t+'」',href:'#compare',jp:plain(e[0]),rd:h(plain(e[0])),ko:e[1]})))});
-(window.CONV||[]).forEach(c=>c.L.forEach(l=>{const t=l.s==='n'?{jp:l.jp,ko:l.ko}:l.o.find(o=>o.ok);I.conv.push({c,lv:c.lv,jp:plain(t.jp),rd:h(plain(t.jp)),ko:t.ko,href:'#conv/'+c.id})}));
+(window.CONV||[]).forEach(c=>c.L.forEach(l=>{if(l.s==='j')return;const t=l.s==='n'?{jp:l.jp,ko:l.ko}:l.o.find(o=>o.ok);I.conv.push({c,lv:c.lv,jp:plain(t.jp),rd:h(plain(t.jp)),ko:t.ko,href:'#conv/'+c.id})}));
 return I}
 function score(it,q){const{jp,rd,ko}=it;// 작을수록 앞
 if(q.jp){const a=jp===q.raw||rd===q.k?0:jp.startsWith(q.raw)||rd.startsWith(q.k)?1:jp.includes(q.raw)||(q.k&&rd.includes(q.k))?2:-1;return a<0?-1:a*1000+jp.length}

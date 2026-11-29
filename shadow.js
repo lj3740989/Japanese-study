@@ -45,7 +45,7 @@ window.SPEECH={supported:!!SR,recStopBlob,canRecord:!!(navigator.mediaDevices&&w
 let SH=null;let myUrls={};
 function sources(){const ap=A(),lv=ap.getLV(),D=ap.LVD[lv];const out=[];
 (D.LISTEN||[]).forEach((L,i)=>out.push({id:'l'+i,g:'청해 대본',t:L.t,lines:L.lines.map(([v,t])=>({v,jp:t}))}));
-(window.CONV||[]).filter(c=>c.lv===lv).forEach(c=>out.push({id:'c_'+c.id,g:'회화',t:c.t,lines:c.L.map(l=>l.s==='n'?{v:l.v||c.v,jp:l.jp,ko:l.ko}:{v:'M2',jp:l.o.find(o=>o.ok).jp,ko:l.o.find(o=>o.ok).ko})}));
+(window.CONV||[]).filter(c=>c.lv===lv).forEach(c=>out.push({id:'c_'+c.id,g:'회화',t:c.t,lines:c.L.filter(l=>l.s!=='j').map(l=>l.s==='n'?{v:l.v||c.v,jp:l.jp,ko:l.ko}:{v:'M2',jp:l.o.find(o=>o.ok).jp,ko:l.o.find(o=>o.ok).ko})}));
 (D.READING||[]).forEach((P,i)=>{const s=plain(P.text).split(/(?<=[。！？])/).map(x=>x.trim()).filter(Boolean);if(s.length)out.push({id:'r'+i,g:'독해 지문',t:P.t,lines:s.map(x=>({v:'N',jp:x}))})});
 return out}
 const durOf=t=>Math.max(1.2,np(plain(t)).length*0.16/((A().ui().rate)||1));// 대략 읽는 시간(초)
