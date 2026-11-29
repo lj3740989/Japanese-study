@@ -106,10 +106,7 @@ ${due.length>rl?`<p class="note">밀린 카드 ${due.length}장 중 오늘 목�
 ${weak.length?`<p class="sub" style="margin-top:10px">퀴즈에서 틀린 단어·한자·문법 ${weak.length}개</p><div class="row"><button class="btn ghost" id="rv">퀴즈로 복습</button><button class="btn ghost" data-srstart="weak">카드로 복습</button></div>`:''}</div>
 <div class="hub"><h3>내 단어장</h3><p class="big">${my.length}<small>단어</small></p><p class="sub">기사 읽기·붙여넣기 읽기에서 모르는 단어를 눌러 "+ 단어장에 저장"하면 여기 모이고, 카드 복습에도 들어가요.</p><div class="row"><a class="btn${my.length?'':' ghost'}" href="#mywords">단어장 열기</a></div></div>
 </div>
-<h2>다른 기기로 기록 옮기기</h2><p class="lead">진도는 지금 쓰는 기기의 브라우저에만 저장돼요. 폰과 컴퓨터를 같이 쓰면, 한쪽에서 코드를 복사해서 다른 쪽에 붙여 넣으세요. 퀴즈 기록, 카드 복습 기록, 오답노트, 내 단어장, 모의고사 응시 기록, 기사 읽기 기록, 설정까지 모두 들어가요.</p>
-<div class="row"><button class="btn" id="exp">기록 코드 만들기</button><button class="btn ghost" id="impshow">기록 코드 붙여 넣기</button></div>
-<div id="xbox"></div>
-<h2>기록 지우기</h2><div class="row"><button class="btn ghost" id="reset">학습 기록 전부 지우기</button></div><div id="rsmsg" class="note"></div>`}
+${window.backupHtml?backupHtml():''}`}
 window.reviewHub=reviewHub;
 
 // ---------- 통합 오답노트 ----------
