@@ -1,0 +1,169 @@
+// 복습 시스템: 간격 반복 카드(SRS) · 내 단어장 · 통합 오답노트
+// 기록은 이 기기의 브라우저(localStorage)에만 저장돼요. 기록 코드 백업에 함께 들어가요.
+{
+const A=()=>window.APP;
+const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'null')||d}catch(e){return d}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const MIN=60000,DAY=86400000;
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+
+// ---------- 카드 기록 ----------
+// cards[key]={iv:간격(일),ef:쉬움 정도,due:다음 복습 시각,reps:성공 횟수,lap:잊은 횟수,last:마지막 복습}
+let cards=load('kaidan-srs',{});let meta=load('kaidan-srsmeta',{});
+const saveC=()=>store('kaidan-srs',cards),saveM=()=>store('kaidan-srsmeta',meta);
+const reload=()=>{cards=load('kaidan-srs',{});meta=load('kaidan-srsmeta',{});my=load('kaidan-my',[]);wrong=load('kaidan-wrong',[])};
+// 다음 간격 계산: g=0 모르겠음, 1 어려움, 2 보통, 3 쉬움
+function next(c,g){c=c||{iv:0,ef:2.5,reps:0,lap:0};const n={...c};
+if(g===0){n.lap=(c.reps?c.lap+1:c.lap);n.reps=0;n.iv=0;n.ef=Math.max(1.3,c.ef-.2);n.due=Date.now()+10*MIN;return n}
+if(!c.reps&&!c.iv){n.iv=[0,1,3,7][g]}
+else if(!c.reps){n.iv=g===1?1:g===2?Math.max(2,c.iv||1):4}
+else{const b=Math.max(1,c.iv);n.iv=g===1?Math.max(b+1,Math.round(b*1.2)):g===2?Math.max(b+1,Math.round(b*c.ef)):Math.max(b+2,Math.round(b*c.ef*1.3))}
+n.ef=Math.max(1.3,c.ef+(g===1?-.15:g===3?.15:0));n.reps=c.reps+1;n.due=Date.now()+n.iv*DAY;return n}
+const ivText=c=>!c.iv?'10분':c.iv<30?c.iv+'일':c.iv<365?Math.round(c.iv/30)+'개월':Math.round(c.iv/365*10)/10+'년';
+function review(key,g){const c=next(cards[key],g);c.last=Date.now();cards[key]=c;saveC();
+const d=meta.day===today()?meta:(meta={day:today(),newDone:0,rev:0,hist:meta.hist||{}});d.rev++;d.hist[today()]=(d.hist[today()]||0)+1;saveM()}
+// 외움 판정: 날짜 간격을 두고 여러 번 맞혀서 다음 복습이 7일 이상 뒤로 잡힌 카드
+const learned=key=>{const c=cards[key];return !!(c&&c.reps&&c.iv>=7)};
+const seen=key=>!!cards[key];
+// 퀴즈에서 맞히고 틀린 것도 카드에 반영: 새 카드이거나 복습 날짜가 된 카드만 (같은 날 반복으로 외움이 되지 않게)
+function onQuiz(m,id,ok){const k=m+':'+id,c=cards[k];
+if(!c){cards[k]=ok?{...next(null,2),iv:1,due:Date.now()+DAY,last:Date.now()}:{...next(null,0),last:Date.now()};saveC();return}
+if(!ok){cards[k]={...next(c,0),last:Date.now()};saveC();return}
+if(c.due<=Date.now()){cards[k]={...next(c,2),last:Date.now()};saveC()}}
+
+// ---------- 내 단어장 ----------
+let my=load('kaidan-my',[]);const saveMy=()=>store('kaidan-my',my);
+const myKey=w=>'my:'+w;
+const MY={lastPop:null,has:w=>my.some(x=>x.w===w),
+add(o){if(!o||!o.w)return false;const i=my.findIndex(x=>x.w===o.w);if(i>=0){my[i]={...my[i],...Object.fromEntries(Object.entries(o).filter(([k,v])=>v))};saveMy();return false}
+my.unshift({w:o.w,r:o.r||'',m:o.m||'',ex:o.ex||'',exko:o.exko||'',src:o.src||'',d:Date.now()});saveMy();if(!cards[myKey(o.w)]){cards[myKey(o.w)]={iv:0,ef:2.5,reps:0,lap:0,due:Date.now()};saveC()}return true},
+del(w){my=my.filter(x=>x.w!==w);delete cards[myKey(w)];saveMy();saveC()}};
+window.MY=MY;
+// 팝업의 "+ 단어장" 버튼 HTML (읽기 도우미·기사 읽기에서 씀)
+MY.btn=w=>MY.has(w)?`<button class="btn ghost" disabled>✓ 단어장에 있어요</button>`:`<button class="btn ghost" data-myadd="1">+ 단어장에 저장</button>`;
+
+// ---------- 카드 내용 ----------
+function info(key){const i=key.indexOf(':'),m=key.slice(0,i),id=key.slice(i+1);
+if(m==='my'){const x=my.find(v=>v.w===id);if(!x)return null;return{kind:'my',lv:'내 단어',jp:x.w,read:x.r,ko:x.m||'(뜻을 적지 않았어요)',ex:x.ex?[x.ex,x.exko]:null,say:x.r||x.w,src:x.src}}
+const M=A().MODS[m];if(!M)return null;const x=M.by[id];if(!x)return null;const lv=M.lv||'N5';
+if(M.kind==='kana')return{kind:'kana',lv:M.name,jp:x.jp,read:x.ro,ko:x.ko,note:x.mn,say:x.say};
+if(M.kind==='vocab')return{kind:'vocab',lv:lv+' 단어',jp:x.jp,read:x.read,ko:x.ko,say:x.say};
+if(M.kind==='kanji')return{kind:'kanji',lv:lv+' 한자',jp:x.jp,read:`음 ${x.on} · 훈 ${x.kun}`,ko:x.ko,ex:x.ex&&x.ex.w?[`${x.ex.w}（${x.ex.r}）`,x.ex.k]:null,say:x.say};
+if(M.kind==='grammar'){const e=(x.o.ex||[])[0];return{kind:'grammar',lv:lv+' 문법',jp:x.jp,read:'',ko:x.ko,note:x.o.d,ex:e?[e[0],e[2]]:null,say:x.say}}
+return null}
+
+// ---------- 오늘의 카드 ----------
+const NEWOPT=[5,10,15,20,30];
+const newPerDay=()=>A().ui().srsNew||10;
+const newLeft=()=>Math.max(0,newPerDay()-(meta.day===today()?meta.newDone:0));
+function dueList(){const now=Date.now();return Object.entries(cards).filter(([k,c])=>c.due<=now&&info(k)).sort((a,b)=>a[1].due-b[1].due).map(([k])=>k)}
+// 새 카드: 지금 레벨의 학습 순서(가나→단어→한자→문법)대로, 아직 카드가 없는 것
+function newList(n,scope){const ap=A(),lv=ap.getLV(),ord=ap.ORDERS[lv].filter(m=>!scope||scope==='all'||ap.MODS[m].kind===scope);const out=[];
+for(const m of ord){for(const x of ap.MODS[m].items){const k=m+':'+x.id;if(!cards[k])out.push(k);if(out.length>=n)return out}}return out}
+let SS=null;// 진행 중인 카드 세션
+function startSession(keys,label){SS={q:keys.slice(),i:0,flip:false,done:0,label,again:{}};if(location.hash!=='#cards')location.hash='cards';else cardsPage()}
+window.cardsPage=function(){const ap=A();ap.nav('review');const app=document.getElementById('app');
+if(SS&&SS.i<SS.q.length){const key=SS.q[SS.i],x=info(key);if(!x){SS.i++;return cardsPage()}const c=cards[key]||{iv:0,ef:2.5,reps:0,lap:0};const isNew=!cards[key]||(!c.reps&&!c.last);
+app.innerHTML=`<div class="quiz srs"><div class="score"><span>${E(SS.label)} · ${E(x.lv)}${isNew?' · <b class="newb">새 카드</b>':''}</span><span>${SS.i+1} / ${SS.q.length}</span></div><div class="meter" style="margin-bottom:14px"><i style="width:${SS.i/SS.q.length*100}%"></i></div>
+<div class="card q fc${SS.flip?' on':''}"><span class="k jp" style="font-size:${x.jp.length>6?30:x.jp.length>3?44:64}px">${E(x.jp)}</span>
+${SS.flip?`<div class="fcb">${x.read?`<div class="jp fcr">${E(x.read)}</div>`:''}<div class="fcm">${E(x.ko)}</div>${x.note?`<div class="sub">${E(x.note)}</div>`:''}${x.ex?`<div class="fce"><span class="jp">${E(x.ex[0])}</span>${x.ex[1]?`<br><span class="sub">${E(x.ex[1])}</span>`:''}</div>`:''}${x.src?`<div class="sub">출처: ${E(x.src)}</div>`:''}<button class="say" data-srsay="1">발음 듣기</button></div>`:`<p class="sub" style="margin:10px 0 0">뜻과 읽기를 먼저 떠올려 보세요.</p>`}</div>
+${SS.flip?`<div class="grade">${['모르겠음','어려움','보통','쉬움'].map((t,g)=>`<button class="g${g}" data-srg="${g}"><b>${t}</b><span>${ivText(next(cards[key],g))}</span></button>`).join('')}</div><p class="note">다음 복습까지의 시간이에요. 정직하게 고를수록 잘 외워져요.</p>`:`<div class="row" style="justify-content:center"><button class="btn" data-srflip="1">카드 뒤집기</button></div>`}
+<div class="row"><button class="btn ghost" data-srstop="1">그만하기</button></div></div>`;return}
+if(SS){const n=SS.done;SS=null;app.innerHTML=`<h1>오늘 카드 끝!</h1><p class="lead">${n}장을 복습했어요. 내일 또 복습할 카드가 생기면 여기에 모여요.</p><div class="row"><a class="btn" href="#review">복습 홈으로</a><a class="btn ghost" href="#home">학습 홈으로</a></div>`;return}
+reviewHub()};
+
+// ---------- 복습 홈 (복습 메뉴) ----------
+function reviewHub(){const ap=A(),app=document.getElementById('app');const due=dueList(),nl=newLeft(),lv=ap.getLV();
+const total=Object.keys(cards).length,lrn=Object.keys(cards).filter(learned).length;
+const wOpen=wrong.filter(w=>!w.done),wLv=wOpen.filter(w=>w.lv===lv);const weak=ap.weakList();
+const h=(meta.hist||{});const last7=[...Array(7)].map((_,i)=>{const d=new Date(Date.now()-(6-i)*DAY);const k=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();return[d.getDate(),h[k]||0]});const mx=Math.max(1,...last7.map(x=>x[1]));
+app.innerHTML=`<h1>복습</h1><p class="lead">외운 것을 잊기 직전에 다시 보는 "간격 반복" 방식이에요. 맞힐수록 다음 복습이 1일 → 3일 → 1주 → 몇 주 뒤로 멀어지고, 잊으면 다시 가까워져요.</p>
+<div class="hubs">
+<div class="hub"><h3>오늘의 카드</h3><p class="big">${due.length}<small>장 복습</small> · ${nl}<small>장 새 카드</small></p>
+<div class="row">${due.length?`<button class="btn" data-srstart="due">복습 시작</button>`:''}${nl?`<button class="btn${due.length?' ghost':''}" data-srstart="new">새 카드 ${nl}장 (${lv})</button>`:''}${!due.length&&!nl?'<span class="sub">오늘 할 카드를 모두 끝냈어요!</span>':''}</div>
+<div class="chips srnew"><span class="sub">하루 새 카드</span>${NEWOPT.map(n=>`<button class="chip${newPerDay()===n?' on':''}" data-srnew="${n}">${n}</button>`).join('')}</div>
+<p class="note">카드 ${total}장 중 ${lrn}장 외움 (다음 복습이 1주 이상 뒤인 카드). 퀴즈에서 처음 본 단어도 자동으로 카드가 돼요.</p>
+<p class="sub" style="margin:10px 0 0">최근 7일 복습한 카드 수</p><div class="bars" aria-label="최근 7일 복습 수">${last7.map(([d,n])=>`<span title="${n}장"><i style="height:${n/mx*100}%"></i><em>${d}</em></span>`).join('')}</div></div>
+<div class="hub"><h3>오답노트</h3><p class="big">${wLv.length}<small>문제 (${lv})</small>${wOpen.length!==wLv.length?` · 전체 ${wOpen.length}`:''}</p><p class="sub">유형별 연습·모의고사에서 틀린 문제가 모여요. 다시 풀어서 두 번 연속 맞히면 "해결"로 넘어가요.</p><div class="row"><a class="btn${wLv.length?'':' ghost'}" href="#wrong">오답노트 열기</a></div>
+${weak.length?`<p class="sub" style="margin-top:10px">퀴즈에서 틀린 단어·한자·문법 ${weak.length}개</p><div class="row"><button class="btn ghost" id="rv">퀴즈로 복습</button><button class="btn ghost" data-srstart="weak">카드로 복습</button></div>`:''}</div>
+<div class="hub"><h3>내 단어장</h3><p class="big">${my.length}<small>단어</small></p><p class="sub">기사 읽기·붙여넣기 읽기에서 모르는 단어를 눌러 "+ 단어장에 저장"하면 여기 모이고, 카드 복습에도 들어가요.</p><div class="row"><a class="btn${my.length?'':' ghost'}" href="#mywords">단어장 열기</a></div></div>
+</div>
+<h2>다른 기기로 기록 옮기기</h2><p class="lead">진도는 지금 쓰는 기기의 브라우저에만 저장돼요. 폰과 컴퓨터를 같이 쓰면, 한쪽에서 코드를 복사해서 다른 쪽에 붙여 넣으세요. 퀴즈 기록, 카드 복습 기록, 오답노트, 내 단어장, 모의고사 응시 기록, 기사 읽기 기록, 설정까지 모두 들어가요.</p>
+<div class="row"><button class="btn" id="exp">기록 코드 만들기</button><button class="btn ghost" id="impshow">기록 코드 붙여 넣기</button></div>
+<div id="xbox"></div>
+<h2>기록 지우기</h2><div class="row"><button class="btn ghost" id="reset">학습 기록 전부 지우기</button></div><div id="rsmsg" class="note"></div>`}
+window.reviewHub=reviewHub;
+
+// ---------- 통합 오답노트 ----------
+let wrong=load('kaidan-wrong',[]);const saveW=()=>store('kaidan-wrong',wrong);
+const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(36)};
+const qid=q=>hash((q.passage||'').slice(0,80)+'|'+(q.notice||'').slice(0,40)+'|'+q.q+'|'+(q.audio?JSON.stringify(q.audio).slice(0,200):'')+'|'+q.o[q.a]);
+// 틀린 문제 저장 (보기 순서와 정답은 그때 그대로)
+function addWrong(q,src){if(!q||!q.o)return;const id=qid(q),lv=A().getLV();let w=wrong.find(x=>x.id===id);
+if(w){w.cnt++;w.ok=0;w.done=false;w.at=Date.now();w.src=src}
+else{w={id,lv,src,tk:q.tk||null,sec:q.sec||'',at:Date.now(),cnt:1,ok:0,done:false,q:{q:q.q,o:q.o,a:q.a,why:q.why||'',passage:q.passage||'',notice:q.notice||'',audio:q.audio||null,script:q.script||null,trans:q.trans||'',raw:!!q.raw,hide:!!q.hide}};wrong.unshift(w)}
+if(wrong.length>400){const keep=wrong.filter(x=>!x.done);wrong=keep.concat(wrong.filter(x=>x.done)).slice(0,400)}saveW()}
+// 유형별 연습에서 맞힌 문제가 오답노트에 있으면 진도 반영
+function okWrong(q){const id=qid(q),w=wrong.find(x=>x.id===id);if(!w||w.done)return;w.ok++;if(w.ok>=2){w.done=true;w.doneAt=Date.now()}saveW()}
+let WR=null;
+window.wrongPage=function(){const ap=A();ap.nav('review');const app=document.getElementById('app');const lv=ap.getLV();
+if(WR&&WR.i<WR.qs.length){const w=WR.qs[WR.i],q=w.q,t=ap.TBY[w.tk];
+app.innerHTML=`<div class="quiz"><div class="score"><span>오답 다시 풀기 · ${E(w.sec)}${t?' · <span class="jp">'+E(t.jp)+'</span>':''}</span><span>${WR.i+1} / ${WR.qs.length} · 정답 ${WR.ok}</span></div><div class="meter" style="margin-bottom:14px"><i style="width:${WR.i/WR.qs.length*100}%"></i></div>
+<p class="note">틀린 횟수 ${w.cnt}번 · ${w.src==='mock'?'모의고사':'유형별 연습'}에서 틀림 · 연속 정답 ${w.ok}/2</p>
+${ap.qHtml(q,{furi:true,reveal:WR.reveal,answered:WR.answered,pick:WR.pick})}<div class="fb">${WR.answered?ap.fbHtml(q,WR.pick===q.a):''}</div>
+<div class="row">${WR.answered?'<button class="btn" data-wrnext="1">다음 문제</button>':''}<button class="btn ghost" data-wrstop="1">오답 목록</button></div></div>`;
+if(q.audio&&!WR.answered&&WR.played!==WR.i){WR.played=WR.i;setTimeout(()=>ap.playSeq(q.audio),300)}return}
+if(WR){const r=WR;WR=null;app.innerHTML=`<h1>다시 풀기 결과: ${r.ok} / ${r.qs.length}</h1><p class="lead">두 번 연속 맞힌 문제는 "해결"로 옮겨졌어요. 남은 문제는 며칠 뒤에 다시 풀어 보세요.</p><div class="row"><a class="btn" href="#wrong">오답 목록</a><a class="btn ghost" href="#review">복습 홈</a></div>`;return}
+const f=ap.ui().wrf||'open';const list=wrong.filter(w=>w.lv===lv&&(f==='done'?w.done:!w.done));
+const secs=[...new Set(list.map(w=>w.sec))];
+app.innerHTML=`<h1>오답노트 · ${lv}</h1><p class="lead">유형별 연습과 모의고사에서 틀린 문제가 자동으로 모여요. 다시 풀어서 두 번 연속 맞히면 "해결됨"으로 넘어가요. 단어·한자·문법 퀴즈에서 틀린 것은 <a href="#review">복습 카드</a>에 자동으로 들어가요.</p>
+<div class="chips"><button class="chip${f==='open'?' on':''}" data-wrf="open">아직 못 푼 문제 ${wrong.filter(w=>w.lv===lv&&!w.done).length}</button><button class="chip${f==='done'?' on':''}" data-wrf="done">해결됨 ${wrong.filter(w=>w.lv===lv&&w.done).length}</button></div>
+${list.length?`${f==='open'?`<div class="row"><button class="btn" data-wrgo="all">전체 다시 풀기 (${list.length})</button>${secs.length>1?secs.map(s=>`<button class="btn ghost" data-wrgo="${E(s)}">${E(s)} ${list.filter(w=>w.sec===s).length}</button>`).join(''):''}</div>`:''}
+<div class="wl">${list.slice(0,80).map(w=>{const t=ap.TBY[w.tk];return`<div class="wi"><div class="sub">${E(w.sec)}${t?' · '+E(t.ko):''} · 틀린 횟수 ${w.cnt}${w.done?' · 해결':''}</div><div class="jp">${E(w.q.audio&&w.q.audio[0]?'♪ '+String(w.q.audio[0][1]).replace(/\{[^}]*\}/g,'').slice(0,70):w.q.q.replace(/<[^>]+>/g,'').replace(/\{[^}]*\}/g,'').slice(0,70))}</div><div class="sub">정답: <span class="jp">${E(String(w.q.o[w.q.a]).replace(/\{[^}]*\}/g,''))}</span></div></div>`}).join('')}</div>`
+:`<div class="empty">${f==='open'?'아직 틀린 문제가 없어요. 유형별 연습이나 모의고사를 풀면 틀린 문제가 여기에 모여요.':'아직 해결한 문제가 없어요.'}</div>`}`};
+
+// ---------- 내 단어장 화면 ----------
+window.mywordsPage=function(){const ap=A();ap.nav('review');const app=document.getElementById('app');const qq=(ap.ui().myq||'').trim();
+const list=my.filter(x=>!qq||(x.w+x.r+x.m).includes(qq));
+app.innerHTML=`<h1>내 단어장</h1><p class="lead">기사 읽기·붙여넣기 읽기에서 저장한 단어예요. 저장한 단어는 복습 카드에도 들어가요. 직접 추가할 수도 있어요.</p>
+<div class="row">${my.length?`<button class="btn" data-srstart="my">내 단어 카드로 복습 (${my.length})</button>`:''}<button class="btn ghost" data-myform="1">직접 추가</button></div>
+<div id="myform"></div>
+${my.length>8?`<input class="field" id="myq" placeholder="단어·읽기·뜻으로 찾기" value="${E(qq)}">`:''}
+${list.length?`<div class="wl">${list.map(x=>{const c=cards[myKey(x.w)];return`<div class="wi my"><div><span class="jp" style="font-size:20px">${E(x.w)}</span> <span class="sub">${E(x.r)}</span></div><div>${E(x.m)||'<span class="sub">뜻 없음</span>'}</div>${x.ex?`<div class="jp sub">${E(x.ex)}</div>`:''}<div class="sub">${x.src?'출처: '+E(x.src)+' · ':''}${c&&c.last?'다음 복습 '+(c.due<=Date.now()?'오늘':new Date(c.due).toLocaleDateString('ko-KR',{month:'numeric',day:'numeric'})):'아직 복습 전'}</div><div class="row"><button class="say" data-mysay="${E(x.r||x.w)}">듣기</button><button class="say" data-mydel="${E(x.w)}">삭제</button></div></div>`}).join('')}</div>`
+:`<div class="empty">${my.length?'찾는 단어가 없어요.':'아직 저장한 단어가 없어요. <a href="#news">기사 읽기</a>나 <a href="#reader">붙여넣기 읽기</a>에서 단어를 눌러 저장해 보세요.'}</div>`}`;
+const inp=document.getElementById('myq');if(inp)inp.addEventListener('input',()=>{ap.ui().myq=inp.value;ap.saveUi();const pos=inp.selectionStart;mywordsPage();const n=document.getElementById('myq');n.focus();n.setSelectionRange(pos,pos)})};
+
+// ---------- 버튼 처리 ----------
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset,ap=A();if(!ap)return;
+if(d.myadd){const o=MY.lastPop;if(o&&MY.add(o)){t.textContent='✓ 저장했어요';t.disabled=true}else{t.textContent='✓ 단어장에 있어요';t.disabled=true}return}
+if(d.srstart){const k=d.srstart;let keys=[],label='';
+if(k==='due'){keys=dueList();label='오늘의 복습'}
+else if(k==='new'){keys=newList(newLeft());label='새 카드';SS_NEW=new Set(keys)}
+else if(k==='weak'){keys=ap.weakList().map(([m,id])=>m+':'+id);label='틀린 것 카드'}
+else if(k==='my'){keys=my.map(x=>myKey(x.w));label='내 단어'}
+if(!keys.length)return;startSession(k==='due'?keys:ap.shuffle(keys),label);window.scrollTo(0,0);return}
+if(d.srflip){SS.flip=true;cardsPage();const x=info(SS.q[SS.i]);if(x)ap.say(x.say);return}
+if(d.srsay){const x=info(SS.q[SS.i]);if(x)ap.say(x.say);return}
+if(d.srg!==undefined&&SS){const key=SS.q[SS.i],g=+d.srg;const wasNew=!cards[key]||(!cards[key].reps&&!cards[key].last);review(key,g);
+if(wasNew&&SS_NEW.has(key)){SS_NEW.delete(key);meta.newDone=(meta.day===today()?meta.newDone:0)+1;meta.day=today();saveM()}
+if(g===0&&(SS.again[key]=(SS.again[key]||0)+1)<=3)SS.q.push(key);// 모르면 이번 세션 끝에 다시
+SS.done++;SS.i++;SS.flip=false;cardsPage();return}
+if(d.srstop){SS=null;location.hash='review';return}
+if(d.srnew){ap.ui().srsNew=+d.srnew;ap.saveUi();reviewHub();return}
+if(d.wrf){ap.ui().wrf=d.wrf;ap.saveUi();wrongPage();return}
+if(d.wrgo){const lv=ap.getLV();const qs=ap.shuffle(wrong.filter(w=>w.lv===lv&&!w.done&&(d.wrgo==='all'||w.sec===d.wrgo)));WR={qs,i:0,ok:0};wrongPage();window.scrollTo(0,0);return}
+if(d.qa!==undefined&&WR&&location.hash==='#wrong'){if(WR.answered)return;WR.answered=true;WR.pick=+d.qa;const w=WR.qs[WR.i];if(WR.pick===w.q.a){WR.ok++;w.ok++;if(w.ok>=2){w.done=true;w.doneAt=Date.now()}}else{w.ok=0;w.cnt++}saveW();try{speechSynthesis.cancel()}catch(e){}wrongPage();return}
+if(d.reveal&&WR&&location.hash==='#wrong'){WR.reveal=1;wrongPage();return}
+if(d.qplay&&WR&&location.hash==='#wrong'){ap.playSeq(WR.qs[WR.i].q.audio);return}
+if(d.wrnext){WR.i++;WR.answered=false;WR.reveal=0;wrongPage();window.scrollTo(0,0);return}
+if(d.wrstop){WR=null;wrongPage();return}
+if(d.mysay){ap.say(d.mysay);return}
+if(d.mydel){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='한 번 더 누르면 삭제';return}MY.del(d.mydel);mywordsPage();return}
+if(d.myform){document.getElementById('myform').innerHTML=`<div class="box myf"><input class="field" id="mfw" placeholder="단어 (예: 経験)"><input class="field" id="mfr" placeholder="읽기 (예: けいけん)"><input class="field" id="mfm" placeholder="뜻 (예: 경험)"><input class="field" id="mfe" placeholder="예문 (선택)"><div class="row"><button class="btn" data-mysave="1">저장</button></div></div>`;return}
+if(d.mysave){const v=id=>(document.getElementById(id).value||'').trim();if(!v('mfw'))return;MY.add({w:v('mfw'),r:v('mfr'),m:v('mfm'),ex:v('mfe'),src:'직접 추가'});mywordsPage();return}
+});
+let SS_NEW=new Set();
+window.SRS={onQuiz,addWrong,okWrong,learned,seen,reload,dueCount:()=>dueList().length,newLeft,info,cards:()=>cards};
+if(/^#(cards|wrong|mywords|review)/.test(location.hash))window.dispatchEvent(new HashChangeEvent('hashchange'));
+}

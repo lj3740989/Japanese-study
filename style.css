@@ -185,3 +185,16 @@ a.nwi{text-decoration:none}
 .nlink{text-decoration:none;border-style:dashed}
 .chips.rate{align-items:center;margin:4px 0 10px;gap:6px}.chips.rate .sub{margin-right:2px;font-size:13px}.chips.rate .chip{padding:4px 10px;font-size:13px}
 .mh{border:1px solid var(--line,#ddd);border-radius:10px;overflow:hidden;font-size:13px;margin-bottom:14px}.mhr{display:grid;grid-template-columns:1fr .7fr 1fr 1.6fr;gap:6px;padding:7px 10px;border-top:1px solid var(--line,#eee)}.mhr:first-child{border-top:0}.mhh{font-weight:700;background:var(--paper)}.mhr .up{color:var(--ok)}.mhr .down{color:var(--red)}
+/* 복습 카드·오답노트·내 단어장 */
+.hubs{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-bottom:10px}
+.hub{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px}.hub h3{margin:0 0 4px;font-size:17px}
+.hub .big{font-size:30px;font-weight:700;margin:4px 0 8px}.hub .big small{font-size:14px;font-weight:500;color:var(--sub);margin-left:3px}
+.chips.srnew{align-items:center;gap:6px;margin:10px 0 0}.chips.srnew .chip{padding:3px 10px;font-size:13px}
+.bars{display:flex;gap:6px;align-items:flex-end;height:64px;margin-top:8px}.bars span{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center}.bars i{display:block;background:var(--red);border-radius:4px 4px 0 0;min-height:2px}.bars em{font-style:normal;font-size:11px;color:var(--sub)}
+.srs .fc{aspect-ratio:auto;background-image:none;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:200px;padding:24px 16px}.fcb{margin-top:14px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}.fcr{font-size:20px;color:var(--sub)}.fcm{font-size:20px;font-weight:700}.fce{border-top:1px dashed var(--line);padding-top:8px;margin-top:4px;font-size:15px}
+.newb{color:var(--red)}
+.grade{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}.grade button{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:12px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;font:inherit;cursor:pointer}.grade button span{font-size:12px;color:var(--sub)}
+.grade .g0{border-color:var(--red)}.grade .g0 b{color:var(--red)}.grade .g3 b{color:var(--ok)}
+.wl{display:grid;gap:8px;margin-top:12px}.wi{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}.wi .row{margin:4px 0 0}
+.field{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:inherit;margin:8px 0}
+.myf .field{margin:4px 0}

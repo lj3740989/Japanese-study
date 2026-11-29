@@ -32,7 +32,8 @@ let st={};try{st=JSON.parse(localStorage.getItem('kaidan-st')||'{}')}catch(e){}
 const save=()=>{try{localStorage.setItem('kaidan-st',JSON.stringify(st))}catch(e){}};
 const key=(m,id)=>m+':'+id;
 const S=(m,id)=>st[key(m,id)]||(st[key(m,id)]={a:0,c:0,w:1});
-const mastery=(m,id)=>{const s=st[key(m,id)];if(!s||!s.c)return 0;return s.c>=2&&s.w<.6?2:1};
+// 외움(2): 복습 카드에서 날짜 간격을 두고 맞혀서 다음 복습이 1주 이상 뒤인 것. 학습 중(1): 퀴즈에서 한 번이라도 맞힘
+const mastery=(m,id)=>{if(window.SRS&&SRS.learned(m+':'+id))return 2;const s=st[key(m,id)];return s&&s.c?1:0};
 const prog=m=>{const it=MODS[m].items;const d=it.filter(i=>mastery(m,i.id)===2).length;return{d,t:it.length,p:Math.round(d/it.length*100)}};
 let ui={};try{ui=JSON.parse(localStorage.getItem('kaidan-ui')||'{}')}catch(e){}
 const saveUi=()=>{try{localStorage.setItem('kaidan-ui',JSON.stringify(ui))}catch(e){}};
@@ -51,7 +52,7 @@ const $=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fs=t=>{const n=[...t].length;return n<=1?150:n<=2?110:n<=3?84:n<=5?60:n<=8?44:30};
 const chips=(arr,sel,attr)=>arr.map((g,i)=>`<button class="chip${sel(i)?' on':''}" data-${attr}="${i}">${esc(g[0])}</button>`).join('');
-function nav(r){$('#lvsw').innerHTML=LEVELS.map(l=>`<button class="lvb${l===LV?' on':''}" data-lv="${l}">${l}</button>`).join('');$('#steps').innerHTML=[['home','홈'],...ORD().map(m=>[m,MODS[m].short]),['read','読 독해'],['news','新 기사 읽기'],['reader','✎ 붙여넣기 읽기'],['listen','聴 청해'],['res','♪ 듣기 자료'],['types','型 유형별 연습'],['mock','試 모의고사'],['review','복습']].map(([h,l])=>`<a href="#${h}"${r===h||(r==='quiz'&&Q.from===h)?' class="on"':''}>${l}</a>`).join('')}
+function nav(r){$('#lvsw').innerHTML=LEVELS.map(l=>`<button class="lvb${l===LV?' on':''}" data-lv="${l}">${l}</button>`).join('');$('#steps').innerHTML=[['home','홈'],...ORD().map(m=>[m,MODS[m].short]),['read','読 독해'],['news','新 기사 읽기'],['reader','✎ 붙여넣기 읽기'],['listen','聴 청해'],['res','♪ 듣기 자료'],['types','型 유형별 연습'],['mock','試 모의고사'],['review','복습']].map(([h,l])=>`<a href="#${h}"${r===h||(r==='quiz'&&Q.from===h)||(h==='review'&&['cards','wrong','mywords'].includes(r))?' class="on"':''}>${l}</a>`).join('')}
 // ---------- 홈 ----------
 function home(){
 const next=ORD().find(m=>prog(m).p<80)||ORD()[ORD().length-1];
@@ -64,11 +65,11 @@ ${blocks.map(([t,i])=>{const n=blocks.length,gw=378/n,bw=Math.min(gw-4,90),x=14+
 <text x="392" y="22" text-anchor="end" font-size="15" fill="var(--sub)">${LV} 합격</text></svg>`;
 app.innerHTML=`<section class="hero"><div><h1>${LVNOTE[LV]}</h1>
 <p class="lead">한국어로 설명하고, 한국 한자음과 연결해서 외워요. 틀린 문제는 더 자주, 맞힌 문제는 덜 나와요.</p>
-<div class="row"><a class="btn" href="#${next}">이어서 하기: ${MODS[next].name}</a>${weak?`<a class="btn ghost" href="#review">약한 것 복습 ${weak}개</a>`:''}</div></div>
+<div class="row"><a class="btn" href="#${next}">이어서 하기: ${MODS[next].name}</a>${window.SRS&&SRS.dueCount()?`<a class="btn ghost" href="#review">오늘의 복습 ${SRS.dueCount()}장</a>`:weak?`<a class="btn ghost" href="#review">약한 것 복습 ${weak}개</a>`:''}</div></div>
 <div class="stairs">${svg}</div></section>
 <h2>학습 순서</h2><div class="path">${ORD().map((m,i)=>{const p=prog(m);return`<a class="step${p.p>=80?' done':''}" href="#${m}"><span class="n">${p.p>=80?'✓':i+1}</span><span><h3>${MODS[m].name}</h3><p>${MODS[m].desc}</p><span class="meter"><i style="width:${p.p}%"></i></span></span><span class="pct">${p.d}/${p.t} 외움</span></a>`}).join('')}</div>
 <h2>실전 연습</h2><div class="path">${[['read','독해',`짧은 글 ${D().READING.length}개를 읽고 문제 풀기`,pdone(PK('read'),D().READING.length)],['listen','청해',`대화 ${D().LISTEN.length}개를 듣고 문제 풀기`,pdone(PK('listen'),D().LISTEN.length)],['types','시험 유형별 연습','실제 시험의 13가지 유형을 하나씩 연습',null],['mock','실전 모의고사','시험 형식으로 풀고 합격 가능성 확인',null]].map(([h,n,d,p],i)=>`<a class="step${p&&p.d===p.t?' done':''}" href="#${h}"><span class="n">${p&&p.d===p.t?'✓':i+8}</span><span><h3>${n}</h3><p>${d}</p>${p?`<span class="meter"><i style="width:${p.d/p.t*100}%"></i></span>`:''}</span><span class="pct">${p?`${p.d}/${p.t} 완료`:h==='types'?'':ui[MB()]!=null?`최고 ${ui[MB()]}점`:'아직 안 봄'}</span></a>`).join('')}</div>
-<div class="box" style="margin-top:20px"><b>이 사이트 쓰는 법</b>각 단계에서 배우기 → 퀴즈를 반복하세요. 퀴즈에서 두 번 이상 맞히고 안정되면 "외움"으로 표시돼요. 80% 이상 외우면 다음 단계로 넘어가도 좋아요. 7단계까지 끝나면 독해·청해를 풀고, 모의고사에서 합격선을 여유 있게 넘으면 N5 준비 완료예요.</div>`;
+<div class="box" style="margin-top:20px"><b>이 사이트 쓰는 법</b>각 단계에서 배우기 → 퀴즈를 풀고, 매일 복습 메뉴의 "오늘의 카드"를 하세요. 날짜 간격을 두고 여러 번 맞혀서 다음 복습이 1주 이상 뒤로 잡히면 "외움"으로 표시돼요. 같은 날 여러 번 맞힌 것만으로는 외움이 되지 않아요. 80% 이상 외우면 다음 단계로 넘어가도 좋아요. 7단계까지 끝나면 독해·청해를 풀고, 모의고사에서 합격선을 여유 있게 넘으면 N5 준비 완료예요.</div>`;
 }
 // ---------- 가나 ----------
 function kana(m){
@@ -149,7 +150,7 @@ app.innerHTML=`<div class="quiz"><h1 style="font-size:26px">${esc(Q.label)}</h1>
 function answer(btn){
 if(Q.locked)return;Q.locked=true;const [m,id]=Q.cur,M=MODS[m],x=M.by[id],pickId=btn.dataset.a,ok=pickId===id,s=S(m,id);
 s.a++;Q.sc.a++;if(ok){s.c++;s.w=Math.max(.25,s.w*.55);Q.sc.c++;Q.sc.s++}else{s.w=Math.min(6,s.w+2);Q.sc.s=0}
-save();say(x.say);
+save();window.SRS&&SRS.onQuiz(m,id,ok);say(x.say);
 app.querySelectorAll('.opts button').forEach(b=>{if(b.dataset.a===id)b.classList.add('right');else if(b===btn)b.classList.add('wrong')});
 const extra=M.kind==='kana'?esc(x.mn||''):M.kind==='vocab'?(x.read?`읽기: ${esc(x.read)}`:''):M.kind==='kanji'?`음독 ${esc(x.on)} · 훈독 ${esc(x.kun)} · ${esc(x.ex.w)}(${esc(x.ex.r)}, ${esc(x.ex.k)})`:esc(x.o.d);
 const line=`<span class="jp">${esc(x.jp)}</span> = ${esc(x.ko)}`;
@@ -158,7 +159,7 @@ if(ok){fb.innerHTML=`<span style="color:var(--ok);font-weight:700">정답!</span
 else{const w=M.by[pickId];fb.innerHTML=`<div class="box tip"><b>정답</b>${line}<br>${extra}${w?`<br><span class="jp">${esc(w.jp)}</span>은(는) ${esc(w.ko)}`:''}</div><div class="row"><button class="btn" id="nx">다음 문제</button></div>`}
 }
 // ---------- 복습 ----------
-function review(){
+function review(){if(window.reviewHub)return reviewHub();
 const w=weakList();
 app.innerHTML=`<h1>약한 것 복습</h1><p class="lead">퀴즈에서 틀렸거나 아직 불안한 것만 모았어요. 모든 단계에서 섞여 나와요.</p>
 ${w.length?`<div class="row" style="margin-bottom:16px"><button class="btn" id="rv">복습 시작 (${w.length}개)</button></div><div class="grid">${w.slice(0,60).map(([m,id])=>{const x=MODS[m].by[id];return`<div class="vc"><span class="jp">${esc(x.jp)}</span><span class="r">${esc(MODS[m].name)}</span><span class="m">${esc(x.ko)}</span></div>`}).join('')}</div>`:`<div class="empty">아직 복습할 게 없어요. 퀴즈를 풀다 틀린 것이 여기에 모여요.</div>`}
@@ -327,7 +328,7 @@ function mockResult(){
 const secs={};MK.qs.forEach((q,k)=>{const s=secs[q.sec]||(secs[q.sec]={c:0,t:0});s.t++;if(MK.ans[k]===q.a)s.c++});
 const SC=SCORE[LV];const pv=SC.parts.map(([nm,ks,mx,mn])=>{const c=ks.reduce((x,k)=>[x[0]+(secs[k]?secs[k].c:0),x[1]+(secs[k]?secs[k].t:0)],[0,0]);return[nm,Math.round(c[0]/Math.max(1,c[1])*mx),mx,mn]});
 const tot=pv.reduce((x,p)=>x+p[1],0),pass=tot>=SC.pass&&pv.every(p=>p[1]>=p[3]);
-if(!MK.saved){MK.saved=1;const h=ui[MH()]||(ui[MH()]=[]);MK.prev=h.slice().reverse().find(y=>y.full===MK.full);h.push({d:Date.now(),full:MK.full,tot,pass,parts:pv.map(p=>p[1]),n:MK.qs.length,c:MK.qs.filter((q,k)=>MK.ans[k]===q.a).length,min:Math.max(1,Math.round((Date.now()-MK.t0)/60000))});if(h.length>100)h.splice(0,h.length-100);if(ui[MB()]==null||tot>ui[MB()])ui[MB()]=tot;saveUi()}
+if(!MK.saved){MK.saved=1;const h=ui[MH()]||(ui[MH()]=[]);MK.prev=h.slice().reverse().find(y=>y.full===MK.full);h.push({d:Date.now(),full:MK.full,tot,pass,parts:pv.map(p=>p[1]),n:MK.qs.length,c:MK.qs.filter((q,k)=>MK.ans[k]===q.a).length,min:Math.max(1,Math.round((Date.now()-MK.t0)/60000))});if(h.length>100)h.splice(0,h.length-100);if(ui[MB()]==null||tot>ui[MB()])ui[MB()]=tot;saveUi();if(window.SRS)MK.qs.forEach((q,k)=>{if(MK.ans[k]!==q.a)SRS.addWrong(q,'mock')})}
 const wrong=MK.qs.map((q,k)=>[q,k]).filter(([q,k])=>MK.ans[k]!==q.a);
 const weakT=[...new Set(wrong.map(([q])=>q.tk))];
 app.innerHTML=`${MK.timeout?'<div class="box tip"><b>시간이 끝났어요</b>실제 시험처럼 자동으로 제출했어요. 풀지 못한 문제는 오답으로 계산돼요.</div>':''}<h1>${pass?'합격권이에요':'아직 합격권이 아니에요'}: ${tot}점 / 180</h1><p class="note">참고용 환산 점수${MK.prev?` · 지난번 ${MK.full?'실전':'빠른'} 모의고사 ${MK.prev.tot}점 → 이번 ${tot}점 (${tot-MK.prev.tot>=0?'+':''}${tot-MK.prev.tot})`:''}</p>
@@ -355,10 +356,10 @@ app.innerHTML=`<h1>듣기 자료</h1><p class="lead">이 사이트의 청해는 
 }
 // ---------- 라우터 ----------
 function route(){
-const r=(location.hash||'#home').slice(1).split('/')[0];const v=MODS[r]?r:['home','quiz','review','read','listen','mock','types','res','news','reader'].includes(r)?r:'home';
+const r=(location.hash||'#home').slice(1).split('/')[0];const v=MODS[r]?r:['home','quiz','review','read','listen','mock','types','res','news','reader','cards','wrong','mywords'].includes(r)?r:'home';
 if(MODS[v]){const ml=MODS[v].lv||'N5';if(ml!==LV&&LVD[ml]){LV=ml;ui.lv=LV;saveUi()}}
 nav(v);
-if(v!=='mock')MK=null;if(v!=='types')DR=null;if(v==='home')home();else if(v==='quiz')quiz();else if(v==='review')review();else if(v==='read')read();else if(v==='listen')listen();else if(v==='mock')mock();else if(v==='types')types();else if(v==='res')res();else if(v==='news'){window.newsPage?newsPage():home()}else if(v==='reader'){window.readerPage?readerPage():home()}else if(MODS[v].kind==='kana')kana(v);else ({vocab,kanji,grammar})[MODS[v].kind](v);
+if(v!=='mock')MK=null;if(v!=='types')DR=null;if(v==='home')home();else if(v==='quiz')quiz();else if(v==='review')review();else if(v==='read')read();else if(v==='listen')listen();else if(v==='mock')mock();else if(v==='types')types();else if(v==='res')res();else if(v==='news'){window.newsPage?newsPage():home()}else if(v==='reader'){window.readerPage?readerPage():home()}else if(v==='cards'){window.cardsPage?cardsPage():home()}else if(v==='wrong'){window.wrongPage?wrongPage():home()}else if(v==='mywords'){window.mywordsPage?mywordsPage():home()}else if(MODS[v].kind==='kana')kana(v);else ({vocab,kanji,grammar})[MODS[v].kind](v);
 }
 window.addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
 app.addEventListener('click',e=>{
@@ -375,9 +376,9 @@ if(d.play==='l'){const L=D().LISTEN[ui[PK('listen')].i];playSeq([['N',L.sit],...
 if(d.play==='ls'||d.sayseq!==undefined){playSeq(D().LISTEN[ui[PK('listen')].i].lines);return}
 if(t.id==='mkgo'||t.id==='mkfull'||t.id==='mkagain'){MK=buildMock(t.id==='mkfull'||(t.id==='mkagain'&&MK&&MK.full));mock();window.scrollTo(0,0);return}
 if(d.qa!==undefined&&location.hash==='#mock'&&MK){MK.ans[MK.i]=+d.qa;MK.i++;MK.reveal=0;try{synth&&synth.cancel()}catch(e){}mock();window.scrollTo(0,0);return}
-if(d.qa!==undefined&&DR){if(DR.answered)return;DR.answered=true;DR.pick=+d.qa;const q=DR.qs[DR.i];if(DR.pick===q.a)DR.ok++;try{synth&&synth.cancel()}catch(e){}types();return}
-if(d.qplay){const q=location.hash==='#mock'?MK.qs[MK.i]:DR.qs[DR.i];playSeq(q.audio);return}
-if(d.reveal){if(location.hash==='#mock'){MK.reveal=1;mock()}else{DR.reveal=1;types()}return}
+if(d.qa!==undefined&&DR){if(DR.answered)return;DR.answered=true;DR.pick=+d.qa;const q=DR.qs[DR.i];if(DR.pick===q.a){DR.ok++;window.SRS&&SRS.okWrong(q)}else window.SRS&&SRS.addWrong({...q,tk:DR.k,sec:TBY[DR.k].sec},'drill');try{synth&&synth.cancel()}catch(e){}types();return}
+if(d.qplay&&(MK||DR)){const q=location.hash==='#mock'?MK.qs[MK.i]:DR.qs[DR.i];playSeq(q.audio);return}
+if(d.reveal&&(MK||DR)){if(location.hash==='#mock'){MK.reveal=1;mock()}else{DR.reveal=1;types()}return}
 if(t.id==='dnext'){DR.i++;DR.answered=false;DR.reveal=0;DR.played=0;types();window.scrollTo(0,0);return}
 if(t.id==='dfuri'){DR.furi=!DR.furi;types();return}
 if(d.tk){startDrill(d.tk);window.scrollTo(0,0);return}
@@ -408,8 +409,8 @@ if(t.id==='xcopy'){const ta=$('#xcode');ta.select();const ok=()=>$('#xmsg').text
 if(t.id==='impshow'){$('#xbox').innerHTML=`<textarea class="code" id="icode" placeholder="KAIDAN으로 시작하는 코드를 붙여 넣으세요"></textarea><div class="row"><button class="btn" id="imp">이 기록으로 바꾸기</button></div><p class="note" id="imsg">지금 이 기기의 기록은 붙여 넣은 기록으로 바뀌어요.</p>`;return}
 if(t.id==='imp'){const v=($('#icode').value||'').replace(/\s/g,'');try{const v2=v.startsWith('KAIDAN2:');if(!v2&&!v.startsWith('KAIDAN1:'))throw 0;const o=JSON.parse(decodeURIComponent(escape(atob(v.slice(8)))));if(v2){if(!o||typeof o.all!=='object')throw 0}else if(!o||typeof o.st!=='object'||typeof o.ui!=='object')throw 0;
 if(!t.dataset.sure){t.dataset.sure=1;t.textContent='한 번 더 누르면 바뀌어요';return}
-if(v2){try{const del=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^(kaidan-|jp_)/.test(k))del.push(k)}del.forEach(k=>localStorage.removeItem(k));for(const k in o.all)if(/^(kaidan-|jp_)/.test(k))localStorage.setItem(k,o.all[k])}catch(e){}try{st=JSON.parse(localStorage.getItem('kaidan-st')||'{}')}catch(e){st={}}try{ui=JSON.parse(localStorage.getItem('kaidan-ui')||'{}')}catch(e){ui={}}}else{st=o.st;ui=o.ui;save();saveUi();try{localStorage.setItem('kaidan-res',JSON.stringify(o.r||{}))}catch(e){}}review();$('#rsmsg').textContent='기록을 가져왔어요.'}catch(e){$('#imsg').textContent='코드가 올바르지 않아요. 처음부터 끝까지 빠짐없이 붙여 넣었는지 확인해 주세요.'}return}
-if(t.id==='reset'){if(t.dataset.sure){st={};save();review();$('#rsmsg').textContent='기록을 지웠어요.'}else{t.dataset.sure=1;t.textContent='한 번 더 누르면 정말 지워요'}return}
+if(v2){try{const del=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^(kaidan-|jp_)/.test(k))del.push(k)}del.forEach(k=>localStorage.removeItem(k));for(const k in o.all)if(/^(kaidan-|jp_)/.test(k))localStorage.setItem(k,o.all[k])}catch(e){}try{st=JSON.parse(localStorage.getItem('kaidan-st')||'{}')}catch(e){st={}}try{ui=JSON.parse(localStorage.getItem('kaidan-ui')||'{}')}catch(e){ui={}}}else{st=o.st;ui=o.ui;save();saveUi();try{localStorage.setItem('kaidan-res',JSON.stringify(o.r||{}))}catch(e){}}window.SRS&&SRS.reload();review();$('#rsmsg').textContent='기록을 가져왔어요.'}catch(e){$('#imsg').textContent='코드가 올바르지 않아요. 처음부터 끝까지 빠짐없이 붙여 넣었는지 확인해 주세요.'}return}
+if(t.id==='reset'){if(t.dataset.sure){st={};save();try{['kaidan-srs','kaidan-srsmeta','kaidan-wrong'].forEach(k=>localStorage.removeItem(k))}catch(e){}window.SRS&&SRS.reload();review();$('#rsmsg').textContent='퀴즈·카드·오답 기록을 지웠어요. 내 단어장과 설정은 그대로예요.'}else{t.dataset.sure=1;t.textContent='한 번 더 누르면 정말 지워요'}return}
 });
 $('#lvsw').addEventListener('click',e=>{const b=e.target.closest('[data-lv]');if(!b||b.dataset.lv===LV)return;LV=b.dataset.lv;ui.lv=LV;saveUi();MK=null;DR=null;if(location.hash==='#home'||!location.hash)route();else location.hash='home';window.scrollTo(0,0)});
 document.addEventListener('keydown',e=>{
@@ -418,6 +419,7 @@ if(r==='quiz'&&/^[1-4]$/.test(e.key)){const b=app.querySelectorAll('.opts button
 if(r==='quiz'&&e.key==='Enter'&&$('#nx'))quiz();
 if(MODS[r]&&MODS[r].kind==='kana'&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){const b=app.querySelector(`[data-kmove="${e.key==='ArrowRight'?1:-1}"]`);if(b)b.click()}
 });
+window.APP={MODS,ORDERS,TBY,getLV:()=>LV,ui:()=>ui,saveUi,say,playSeq,qHtml,fbHtml,shuffle,weakList,nav,startQuiz};
 window.ruby=ruby;window.getLV=()=>LV;window.noR=noR;window.rateHtml=rateHtml;
 route();
 }

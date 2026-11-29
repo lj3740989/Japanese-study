@@ -44,7 +44,8 @@ app.innerHTML=`<p><button class="btn ghost" data-nback="1">← 기사 목록</bu
 <div class="row" style="margin-top:12px"><button class="btn" data-nnext="1">다음 기사</button></div>
 <div class="npop" id="npop" hidden></div>`;window.scrollTo(0,0)}
 function pop(w){const a=cur;const p=document.getElementById('npop');if(!a||!p)return;const v=a.words[w];if(!v){p.hidden=true;return}
-p.innerHTML=`<div class="npc"><div><span class="jp" style="font-size:24px">${E(w)}</span> <span class="sub">${E(v[0])}</span></div><div style="margin:4px 0 8px">${E(v[1])}</div><div class="row"><button class="btn ghost" data-nsayw="${E(v[0])}">발음 듣기</button><button class="btn ghost" data-nclose="1">닫기</button></div></div>`;p.hidden=false}
+const sx=a.sents.find(x=>plain(x.jp).includes(w));if(window.MY)MY.lastPop={w,r:v[0],m:v[1],ex:sx?plain(sx.jp):'',exko:sx?sx.ko:'',src:'기사: '+plain(a.t||a.title||'')};
+p.innerHTML=`<div class="npc"><div><span class="jp" style="font-size:24px">${E(w)}</span> <span class="sub">${E(v[0])}</span></div><div style="margin:4px 0 8px">${E(v[1])}</div><div class="row">${window.MY?MY.btn(w):''}<button class="btn ghost" data-nsayw="${E(v[0])}">발음 듣기</button><button class="btn ghost" data-nclose="1">닫기</button></div></div>`;p.hidden=false}
 window.newsPage=function(){if(typeof nav==='function')nav('news');const h=(location.hash||'').split('/');if(h[1])view(h[1]);else{cur=null;list()}};
 document.addEventListener('click',e=>{
 const t=e.target.closest('button');if(!t||!document.querySelector('#app')?.contains(t)&&!t.closest('.npop'))return;const d=t.dataset;
