@@ -19,7 +19,7 @@ const plain=s=>String(s).replace(/\{[^}]*\}/g,'').replace(/[⟪⟫​]/g,'');
 const key=s=>plain(s);
 function sentHtml(a,s,k){
 const body=R(s.jp).replace(/⟪(.*?)⟫/g,(m,inner)=>{const w=key(inner.replace(/<rt>.*?<\/rt>/g,'').replace(/<[^>]+>/g,''));return `<button class="nw" data-nw="${E(w)}">${inner}</button>`});
-return `<div class="ns"><p class="jp${furi?'':' nofuri'}">${body}</p><div class="nsb"><button class="say" data-nsay="${k}">듣기</button><button class="say" data-nt="${k}">해석</button></div>
+return `<div class="ns"><p class="jp${furi?'':' nofuri'}">${body}</p><div class="nsb"><button class="say" data-nsay="${k}">듣기</button><button class="say" data-nt="${k}">해석</button>${window.SENT?SENT.btn({jp:s.jp,ko:s.ko,src:'기사: '+plain(a.t),lv:a.lv}):''}</div>
 <div class="nst" id="nst${k}"${openAll?'':' hidden'}><p>${E(s.ko)}</p>${(s.g||[]).map(g=>`<p class="ng"><b class="jp">${E(g[0])}</b> ${E(g[1])}</p>`).join('')}</div></div>`}
 function list(){
 const cl=window.getLV?getLV():'N4';const lv=U.pick||(NL.includes(cl)?cl:'N4');
