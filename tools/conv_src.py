@@ -195,13 +195,13 @@ L=[('n','来月の新商品の発表会、オンラインでやるのはどう�
 ('n','じゃあ、その方向で進めましょう。','그럼 그 방향으로 진행하죠.'),
 ('m','동의하고 바로 준비하겠다고 하세요.',[('承知しました。さっそく準備を始めます。','알겠습니다. 바로 준비를 시작하겠습니다.',None),('はい、ありがとうございます。よろしくお願いします。','네, 감사합니다. 잘 부탁드립니다.',None),('いいえ、進めません。','아니요, 진행 안 해요.','반대 뜻이에요.')])]),
 ]
-import json,sys,re,os
-sys.path.insert(0,'/tmp');sys.path.insert(0,'tools')
-src=open('/tmp/gen.py').read()
-exec(src.split('src,glob,out,lv,header')[0])
+import json,sys,re,os,glob
+HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirname(HERE)
+sys.path.insert(0,HERE)
+from news_build import conv
 import fugashi
 TG=fugashi.Tagger()
-LFIX=[('一{いち}日{にち}三{さん}回{かい}','一日{いちにち}三回{さんかい}'),('風{ふう}','風{かぜ}'),('お兄{あに}さん','お兄{にい}さん'),('お母{はは}さん','お母{かあ}さん'),('何時{なんどき}','何時{なんじ}'),('御{ご}社{しゃ}','御社{おんしゃ}'),('角{かく}','角{かど}')]
+LFIX=[('一{いち}日{にち}三{さん}回{かい}','一日{いちにち}三回{さんかい}'),('三{さん}回{かい}','三回{さんかい}'),('風{ふう}','風{かぜ}'),('お兄{あに}さん','お兄{にい}さん'),('お母{はは}さん','お母{かあ}さん'),('何時{なんどき}','何時{なんじ}'),('御{ご}社{しゃ}','御社{おんしゃ}'),('角{かく}','角{かど}')]
 def jp(s):
     o=conv(s)
     for a,b in LFIX:o=o.replace(a,b)
@@ -220,6 +220,41 @@ def chunks(s,spaced):
         else:out[-1]+=w.surface
         prev=p1
     return [jp(x) for x in out]
+# tools/conv_src/*.json 에 새 회화를 추가해요(형식은 CONV_GUIDE.md)
+def from_json(x):
+    L=[]
+    for l in x['L']:
+        if l['s']=='n':L.append(('n',l['jp'],l['ko'])+((l['v'],l['who']) if l.get('v') else ()))
+        else:L.append(('m',l['ask'],[(o['jp'],o['ko'],o.get('why') or None) for o in l['o']]))
+    return dict(id=x['id'],lv=x['lv'],t=x['t'],sit=x['sit'],me=x['me'],npc=x['npc'],v=x['v'],key=[tuple(k) for k in x['key']],L=L)
+for f in sorted(glob.glob(os.path.join(HERE,'conv_src','*.json'))):
+    for x in json.load(open(f,encoding='utf-8')):C.append(from_json(x))
+def check():
+    err=[];ids=set()
+    for c in C:
+        p=f"[{c['id']}]"
+        if c['id'] in ids:err.append(p+' id 중복')
+        ids.add(c['id'])
+        if c['lv'] not in ('N5','N4','N3','N2','N1'):err.append(p+' lv 오류')
+        if c['v'] not in ('M','F','M2','F2'):err.append(p+' v 오류')
+        if not c['key']:err.append(p+' key 없음')
+        ms=[l for l in c['L'] if l[0]=='m']
+        if not 3<=len(ms)<=7:err.append(p+f' 내 차례 {len(ms)}개 (3~7개)')
+        for l in c['L']:
+            txt=l[1] if l[0]=='n' else ' '.join(o[0] for o in l[2])
+            if '{' in txt:err.append(p+' 후리가나를 직접 쓰지 마세요: '+txt[:20])
+            if l[0]=='m':
+                ok=[o for o in l[2] if o[2] is None];bad=[o for o in l[2] if o[2]]
+                if not ok:err.append(p+' 정답 보기 없음: '+l[1])
+                if not bad:err.append(p+' 틀린 보기 없음: '+l[1])
+                if len(l[2])<3:err.append(p+' 보기는 3개 이상: '+l[1])
+                if l[2][0][2] is not None:err.append(p+' 첫 번째 보기는 정답이어야 해요: '+l[1])
+                if len({o[0] for o in l[2]})!=len(l[2]):err.append(p+' 같은 보기 중복: '+l[1])
+    return err
+if '--check' in sys.argv or True:
+    e=check()
+    if e:print('\n'.join(e));sys.exit(1)
+    if '--check' in sys.argv:print('검사 통과',len(C));sys.exit(0)
 res=[]
 for c in C:
     sp=c['lv'] in ('N5','N4')
@@ -231,8 +266,7 @@ for c in C:
             o['L'].append(d)
         else:
             opts=[dict(jp=jp(a),ko=b,ok=w is None,why=w or '') for a,b,w in x[2]]
-            model=x[2][0][0]
-            o['L'].append(dict(s='m',ask=x[1],o=opts,tok=chunks(model,sp)))
+            o['L'].append(dict(s='m',ask=x[1],o=opts,tok=chunks(x[2][0][0],sp)))
     res.append(o)
-open('data/conv.js','w').write('// 상황별 회화 (tools/conv_src.py에서 생성)\nwindow.CONV='+json.dumps(res,ensure_ascii=False)+';\n')
+open(os.path.join(ROOT,'data','conv.js'),'w').write('// 상황별 회화 (tools/conv_src.py에서 생성)\nwindow.CONV='+json.dumps(res,ensure_ascii=False)+';\n')
 print(len(res),sum(sum(1 for l in c['L'] if l['s']=='m') for c in res))

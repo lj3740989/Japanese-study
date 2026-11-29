@@ -165,9 +165,9 @@ qs=[('財布に100円＿＿ありません。',['しか','だけ','ばかり','�
 ('昨日は3時間＿＿寝られなかった。',['しか','だけ','ばかり','ずつ'],'"3시간밖에 못 잤다"라서 しか～ない예요.')]),
 ]
 import json,sys,re
-sys.path.insert(0,'tools');sys.path.insert(0,'/tmp')
-src=open('/tmp/gen.py').read() if __import__('os').path.exists('/tmp/gen.py') else ''
-exec(src.split('src,glob,out,lv,header')[0])  # conv, FIX만 가져오기
+import os
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from news_build import conv
 LFIX=[('約{やく}束{たば}','約束{やくそく}'),('描{えが}','描{か}'),('洗濯{せんたく}物{ぶつ}','洗濯物{せんたくもの}'),('開{ひら}','開{あ}')]
 def jp(s):
     o=conv(s)
@@ -179,5 +179,5 @@ for x in S:
     o['items']=[dict(p=p,use=u,ex=[[jp(a),b] for a,b in ex]) for p,u,ex in x['items']]
     o['qs']=[dict(q=jp(q),o=[jp(v) for v in opts],a=0,why=w) for q,opts,w in x['qs']]
     out.append(o)
-open('data/compare.js','w').write('// 헷갈리는 문법 비교 (tools/compare_src.py에서 생성)\nwindow.COMPARE='+json.dumps(out,ensure_ascii=False)+';\n')
+open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'data','compare.js'),'w').write('// 헷갈리는 문법 비교 (tools/compare_src.py에서 생성)\nwindow.COMPARE='+json.dumps(out,ensure_ascii=False)+';\n')
 print(len(out),sum(len(x['qs']) for x in out))
