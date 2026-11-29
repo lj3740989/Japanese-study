@@ -62,9 +62,11 @@ if(!t.length)wrongNote(c,l,rp.i);
 if(rp.real){const m=model(l);rp.mist.push({ask:l.ask,pick:x.jp,why:x.why,model:m.jp,ko:m.ko});rp.log.push({l,jp:m.jp,ko:m.ko,miss:x.jp});rp.toPlay=[[voiceOf(c,l),plain(m.jp)]];rp.i++;advance(c);return}
 t.push(j);rp.wrongNow=x.why}
 function wrongNote(c,l,i){if(!window.SRS)return;const prev=[...c.L.slice(0,i)].reverse().find(z=>z.s==='n');const m=model(l);const wr=l.o.filter(o=>!o.ok);
-SRS.addWrong({q:`<span class="sub">${E(c.t)}</span><br>${prev?R(prev.jp)+'<br>':''}<span class="sub">${E(l.ask)}</span>`,o:[m.jp,...wr.map(o=>o.jp)],a:0,why:wr.map(o=>o.why).join(' / '),sec:'회화',tk:null},'drill')}
+SRS.addWrong({q:`<span class="sub">${E(c.t)}</span><br>${prev?R(prev.jp)+'<br>':''}<span class="sub">${E(l.ask)}</span>`,o:[m.jp,...wr.map(o=>o.jp)],a:0,why:wr.map(o=>o.why).join(' / '),sec:'회화',tk:null,lv:c.lv},'conv')}
 // ---------- 문장 배열 ----------
 const mLines=c=>c.L.filter(l=>l.s==='m');
+const ordQ=(c,l)=>{const m=model(l);return{kind:'order',tok:l.tok,ko:m.ko,show:m.jp,why:'회화 「'+c.t+'」의 문장이에요.',sec:'회화',lv:c.lv}};
+const blankQ=(c,l)=>{const m=model(l),k=blankOf(c,l),tok=l.tok[k];return{kind:'input',prompt:`<span class="sub">빈칸 · ${E(c.t)}</span><br>`+l.tok.map((t,j)=>j===k?'<span class="blk">＿＿＿</span>':R(t)).join(c.lv==='N5'||c.lv==='N4'?' ':'')+`<br><span class="sub">${E(m.ko)}</span>`,ans:[nopunct(plain(tok)),nopunct(reading(tok))],show:tok,why:'',sec:'회화',lv:c.lv}};
 const oLines=c=>mLines(c).filter(l=>l.tok.length>=3);
 function orderHtml(c){const ls=oLines(c);if(!ls.length)return`<div class="box"><b>이 대화는 문장이 짧아요</b>세 조각 이상인 문장이 없어서 배열 연습 대신 빈칸 채우기를 해 보세요.</div><div class="row"><button class="btn" data-cvmode="blank">빈칸 채우기 →</button></div>`;if(!CV.ord||CV.ord.id!==c.id)CV.ord={id:c.id,i:0,ok:0,pick:[],res:null};const s=CV.ord;
 if(s.i>=ls.length)return`<div class="box"><b>문장 배열 끝! ${s.ok} / ${ls.length}</b>처음에 맞힌 문장 수예요.</div><div class="row"><button class="btn" data-cvordre="1">다시 하기</button><button class="btn ghost" data-cvmode="blank">빈칸 채우기 →</button></div>`;
@@ -99,8 +101,8 @@ return`<p class="note">${s.i+1} / ${ls.length} · 들리는 대로 쓰세요. �
 <form id="cvform" autocomplete="off"><input class="field jp" id="cvin" placeholder="들은 문장" ${s.ans!=null?'disabled':''} value="${s.ans!=null?E(s.ans):''}" lang="ja" autocapitalize="off" spellcheck="false">${s.ans==null?'<div class="row"><button class="btn" type="submit">확인</button><button class="btn ghost" type="button" data-cvds="1">정답 보기</button></div>':''}</form>
 ${s.ans!=null?`<div class="box${s.okNow?'':' tip'}"><b>${s.okNow?'정답!':'정답 문장'}</b><span class="jp">${R(l.jp)}</span><br><span class="sub">${E(l.ko)}</span>${s.okNow?'':`<br>읽기: <span class="jp dline">${lcsMark(exp,nopunct((KANA.cands(s.ans)[0]||'')))}</span><br><span class="sub">빨간 글자가 놓친 부분이에요.</span>`}</div><div class="row"><button class="btn" data-cvdn="1">다음</button></div>`:''}`}
 function submitInput(c,val){if(!String(val).trim())return;
-if(CV.mode==='blank'){const s=CV.bl,l=mLines(c)[s.i],tok=l.tok[blankOf(c,l)];s.ans=val;s.okNow=KANA.match(nopunct(val),[nopunct(plain(tok)),nopunct(reading(tok))]);if(s.okNow)s.ok++;rerender(c);return}
-if(CV.mode==='dict'){const s=CV.d,l=dictLines(c)[s.i];s.ans=val;s.okNow=KANA.match(nopunct(val),[nopunct(plain(l.jp)),nopunct(reading(l.jp))]);if(s.okNow)s.ok++;window.DAY&&DAY.inc('listen');rerender(c)}}
+if(CV.mode==='blank'){const s=CV.bl,l=mLines(c)[s.i],tok=l.tok[blankOf(c,l)];s.ans=val;s.okNow=KANA.match(nopunct(val),[nopunct(plain(tok)),nopunct(reading(tok))]);if(s.okNow)s.ok++;if(window.SRS){const q=blankQ(c,l);s.okNow?SRS.okWrong(q):SRS.addWrong(q,'conv')}rerender(c);return}
+if(CV.mode==='dict'){const s=CV.d,l=dictLines(c)[s.i];s.ans=val;s.okNow=KANA.match(nopunct(val),[nopunct(plain(l.jp)),nopunct(reading(l.jp))]);if(s.okNow)s.ok++;if(window.SRS){const q={kind:'input',audio:[[l.v,plain(l.jp)]],prompt:`<span class="sub">받아쓰기 · ${E(c.t)}</span><br>들은 문장을 쓰세요.`,ans:[nopunct(plain(l.jp)),nopunct(reading(l.jp))],show:l.jp,why:l.ko,sec:'청해',lv:c.lv};s.okNow?SRS.okWrong(q):SRS.addWrong(q,'conv')}window.DAY&&DAY.inc('listen');rerender(c)}}
 function rerender(c){document.getElementById('cvb').innerHTML=body(c);after(c)}
 window.convPage=function(){const id=(location.hash||'').split('/')[1];A().nav('conv');if(id)page(id);else{CV=null;list()}};
 document.getElementById('app').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(!A())return;const c=CV&&byId(CV.id);
@@ -125,8 +127,8 @@ catch(err){rp.srm=E(SPEECH.srMsg(err))}
 rerender(c);return}
 if(d.cvtk!==undefined){CV.ord.pick.push(+d.cvtk);CV.ord.res=null;rerender(c);return}
 if(d.cvun!==undefined){CV.ord.pick.splice(+d.cvun,1);CV.ord.res=null;rerender(c);return}
-if(d.cvordc){const s=CV.ord,l=oLines(c)[s.i];const got=s.pick.map(k=>plain(l.tok[k])).join(''),exp=l.tok.map(t=>plain(t)).join('');if(nopunct(got)===nopunct(exp)){s.res='ok';if(!s.miss)s.ok++;say([[opt().me,plain(model(l).jp)]])}else{s.res='no';s.miss=true}rerender(c);return}
-if(d.cvordh){const s=CV.ord,l=oLines(c)[s.i];s.pick=l.tok.map((_,k)=>k);s.res='ok';s.miss=true;rerender(c);return}
+if(d.cvordc){const s=CV.ord,l=oLines(c)[s.i];const got=s.pick.map(k=>plain(l.tok[k])).join(''),exp=l.tok.map(t=>plain(t)).join('');if(nopunct(got)===nopunct(exp)){s.res='ok';if(!s.miss){s.ok++;window.SRS&&SRS.okWrong(ordQ(c,l))}say([[opt().me,plain(model(l).jp)]])}else{if(!s.miss)window.SRS&&SRS.addWrong(ordQ(c,l),'conv');s.res='no';s.miss=true}rerender(c);return}
+if(d.cvordh){const s=CV.ord,l=oLines(c)[s.i];if(!s.miss)window.SRS&&SRS.addWrong(ordQ(c,l),'conv');s.pick=l.tok.map((_,k)=>k);s.res='ok';s.miss=true;rerender(c);return}
 if(d.cvordn){CV.ord.i++;rerender(c);return}
 if(d.cvordre){CV.ord=null;rerender(c);return}
 if(d.cvbls){submitInput(c,'?');return}

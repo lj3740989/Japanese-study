@@ -60,7 +60,7 @@ if(d.nt!==undefined){const x=document.getElementById('nst'+d.nt);if(x)x.hidden=!
 if(d.nw){pop(d.nw);return}
 if(d.nsayw){window.playSeq&&playSeq([['N',d.nsayw]]);return}
 if(d.nclose){document.getElementById('npop').hidden=true;return}
-if(d.nq!==undefined){const k=+d.nq;if(ans[k]!==undefined)return;const j=+d.nj;ans[k]=j;const q=cur.qs[k];
+if(d.nq!==undefined){const k=+d.nq;if(ans[k]!==undefined)return;const j=+d.nj;ans[k]=j;const q=cur.qs[k];if(window.SRS){const wq={passage:cur.sents.map(s=>s.jp.replace(/[⟪⟫]/g,'')).join(''),trans:cur.sents.map(s=>s.ko).join(' '),q:R(q.q),o:q.o,a:q.a,why:q.why||'',sec:'독해',lv:cur.lv};j===q.a?SRS.okWrong(wq):SRS.addWrong(wq,'news')}
 t.parentElement.querySelectorAll('button').forEach(b=>{const bj=+b.dataset.nj;if(bj===q.a)b.classList.add('right');else if(b===t)b.classList.add('wrong')});
 document.getElementById('nfb'+k).innerHTML=`<div class="box${j===q.a?'':' tip'}"><b>${j===q.a?'정답!':'아쉬워요'}</b>${E(q.why||'')}</div>`;
 if(Object.keys(ans).length===cur.qs.length){U.done[cur.id]=1;save(U)}return}

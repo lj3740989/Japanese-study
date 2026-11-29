@@ -102,7 +102,7 @@ const fm=document.getElementById('vtf');if(fm)fm.onsubmit=e=>{e.preventDefault()
 function grade(val){const q=VT.qs[VT.i],c=conj(q.v,q.f);if(VT.mode==='i'&&!String(val).trim())return;let ok;VT.note='';
 if(VT.mode==='i'){ok=KANA.match(val,[c.w,c.r]);if(!ok&&q.f==='pot'&&q.v.g===2&&KANA.match(val,[c.r.replace(/られる$/,'れる')])){VT.note='"れる"만 붙이는 말(ら抜き言葉)은 일상 회화에서는 쓰지만 시험에서는 られる가 정답이에요.'}}
 else ok=val===c.r;
-VT.ans=val;VT.okNow=ok;if(ok)VT.ok++;else VT.wrong.push({v:q.v,f:q.f,c});window.DAY&&DAY.inc('verb');if(ok)window.DAY&&DAY.inc('verbok');render();if(ok)A().say(c.r)}
+VT.ans=val;VT.okNow=ok;if(ok)VT.ok++;else VT.wrong.push({v:q.v,f:q.f,c});if(window.SRS){const wq={kind:'input',prompt:`<span class="jp" style="font-size:24px">${E(q.v.w)}</span> <span class="sub">${E(q.v.r)} · ${E(q.v.ko)}</span><br>${FN[q.f][1]}<span class="sub"> (${FN[q.f][2]})</span>으로 바꾸세요.`,ans:[c.w,c.r],show:c.w+(c.w!==c.r?'（'+c.r+'）':''),why:RULE[q.f][q.v.g],sec:'동사 활용',lv:q.v.lv};ok?SRS.okWrong(wq):SRS.addWrong(wq,'verb')}window.DAY&&DAY.inc('verb');if(ok)window.DAY&&DAY.inc('verbok');render();if(ok)A().say(c.r)}
 function next(){VT.i++;VT.ans=null;VT.note='';render();window.scrollTo(0,0)}
 window.verbsPage=()=>{VT=null;render()};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!document.getElementById('app').contains(b))return;const d=b.dataset;if(!A())return;

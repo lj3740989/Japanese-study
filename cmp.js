@@ -30,7 +30,7 @@ if(d.cqall){startQ(sets(),'문법 비교 섞어 풀기');return}
 if(d.cqs){const x=COMPARE.find(s=>s.id===d.cqs);startQ([x],x.t);return}
 if(d.cqa!==undefined&&CQ&&CQ.ans==null){const j=+d.cqa,q=CQ.qs[CQ.i];CQ.ans=j;const ok=j===q.a;if(ok)CQ.ok++;
 window.DAY&&(DAY.inc('drill'),ok&&DAY.inc('drillok'),DAY.acc(q.set.lv,'문법',ok));
-if(window.SRS){const qq={q:R(q.q),o:q.o,a:q.a,why:q.why+' (핵심: '+q.set.sum+')',sec:'문법',tk:null};if(ok)SRS.okWrong(qq);else SRS.addWrong(qq,"drill")}
+if(window.SRS){const qq={q:R(q.q),o:q.o,a:q.a,why:q.why+' (핵심: '+q.set.sum+')',sec:'문법',tk:null};if(ok)SRS.okWrong(qq);else SRS.addWrong({...qq,lv:q.set.lv},"cmp")}
 render();return}
 if(d.cqn){CQ.i++;CQ.ans=null;render();window.scrollTo(0,0);return}
 if(d.cqx){CQ=null;render();return}

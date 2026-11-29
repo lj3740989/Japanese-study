@@ -115,29 +115,42 @@ window.reviewHub=reviewHub;
 // ---------- 통합 오답노트 ----------
 let wrong=load('kaidan-wrong',[]);const saveW=()=>store('kaidan-wrong',wrong);
 const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(36)};
-const qid=q=>hash((q.passage||'').slice(0,80)+'|'+(q.notice||'').slice(0,40)+'|'+q.q+'|'+(q.audio?JSON.stringify(q.audio).slice(0,200):'')+'|'+q.o[q.a]);
+const qid=q=>q.kind==='input'?hash('in|'+q.prompt+'|'+q.ans[0]):q.kind==='order'?hash('or|'+q.tok.join('|')):hash((q.passage||'').slice(0,80)+'|'+(q.notice||'').slice(0,40)+'|'+q.q+'|'+(q.audio?JSON.stringify(q.audio).slice(0,200):'')+'|'+q.o[q.a]);
 // 틀린 문제 저장 (보기 순서와 정답은 그때 그대로)
-function addWrong(q,src){if(!q||!q.o)return;const id=qid(q),lv=A().getLV();let w=wrong.find(x=>x.id===id);
+// 문제 종류: 선택형(기본) · 입력형(kind:'input', prompt·ans·show) · 배열형(kind:'order', tok·ko·show)
+function addWrong(q,src){if(!q||!(q.o||q.kind))return;const id=qid(q),lv=q.lv||A().getLV();let w=wrong.find(x=>x.id===id);
 if(w){w.cnt++;w.ok=0;w.done=false;w.at=Date.now();w.src=src}
-else{w={id,lv,src,tk:q.tk||null,sec:q.sec||'',at:Date.now(),cnt:1,ok:0,done:false,q:{q:q.q,o:q.o,a:q.a,why:q.why||'',passage:q.passage||'',notice:q.notice||'',audio:q.audio||null,script:q.script||null,trans:q.trans||'',raw:!!q.raw,hide:!!q.hide}};wrong.unshift(w)}
+else{const base={why:q.why||'',audio:q.audio||null};w={id,lv,src,tk:q.tk||null,sec:q.sec||'',at:Date.now(),cnt:1,ok:0,done:false,q:q.kind==='input'?{...base,kind:'input',prompt:q.prompt,ans:q.ans,show:q.show||''}:q.kind==='order'?{...base,kind:'order',tok:q.tok,ko:q.ko||'',show:q.show||''}:{...base,q:q.q,o:q.o,a:q.a,passage:q.passage||'',notice:q.notice||'',script:q.script||null,trans:q.trans||'',raw:!!q.raw,hide:!!q.hide}};wrong.unshift(w)}
 if(wrong.length>400){const keep=wrong.filter(x=>!x.done);wrong=keep.concat(wrong.filter(x=>x.done)).slice(0,400)}saveW()}
 // 유형별 연습에서 맞힌 문제가 오답노트에 있으면 진도 반영
 function okWrong(q){const id=qid(q),w=wrong.find(x=>x.id===id);if(!w||w.done)return;w.ok++;if(w.ok>=2){w.done=true;w.doneAt=Date.now()}saveW()}
 let WR=null;
+const SRCN={mock:'모의고사',drill:'유형별 연습',conv:'회화',verb:'동사 활용',read:'독해',listen:'청해',news:'기사 읽기',cmp:'문법 비교'};
+const RR=s=>window.ruby?ruby(s):E(s);
+function inputHtml(q){const ap=A();return`${q.audio?`<div class="row"><button class="btn" data-wrplay="1">▶ 듣기</button></div>`:''}<div class="qq jp" style="font-size:19px;line-height:2">${q.prompt}</div>
+<form id="wrf" autocomplete="off"><input class="field jp" id="wri" placeholder="히라가나·한자·로마자" ${WR.answered?'disabled':''} value="${WR.answered?E(WR.val):''}" lang="ja" autocapitalize="off" spellcheck="false">${WR.answered?'':'<div class="row"><button class="btn" type="submit">확인</button><button class="btn ghost" type="button" data-wrskip="1">모르겠어요</button></div>'}</form>
+${WR.answered?`<div class="box${WR.okNow?'':' tip'}"><b>${WR.okNow?'정답!':'정답'}</b><span class="jp">${RR(q.show)}</span>${q.why?`<br>${E(q.why)}`:''}</div>`:''}`}
+function orderHtml(q){if(!WR.ord||WR.ord.i!==WR.i){let o;do{o=A().shuffle(q.tok.map((_,k)=>k))}while(q.tok.length>2&&o.every((v,k)=>v===k));WR.ord={i:WR.i,o,pick:[]}}const s=WR.ord;
+return`<div class="ask">${E(q.ko)}</div><div class="ordans jp">${s.pick.length?s.pick.map((k,p)=>`<button class="tokb on" data-wrun="${p}" ${WR.answered?'disabled':''}>${RR(q.tok[k])}</button>`).join(''):'<span class="sub">조각을 눌러 문장을 만드세요</span>'}</div>
+<div class="ordpool jp">${s.o.map(k=>`<button class="tokb" data-wrtk="${k}" ${s.pick.includes(k)||WR.answered?'disabled':''}>${RR(q.tok[k])}</button>`).join('')}</div>
+${WR.answered?`<div class="box${WR.okNow?'':' tip'}"><b>${WR.okNow?'정답!':'정답'}</b><span class="jp">${RR(q.show)}</span>${q.why?`<br>${E(q.why)}`:''}</div>`:`<div class="row"><button class="btn" data-wrordc="1" ${s.pick.length===q.tok.length?'':'disabled'}>확인</button></div>`}`}
+function wrAnswer(ok,val){WR.answered=true;WR.okNow=ok;WR.val=val;window.DAY&&DAY.inc('wrongtry');const w=WR.qs[WR.i];if(ok){WR.ok++;w.ok++;if(w.ok>=2){w.done=true;w.doneAt=Date.now()}}else{w.ok=0;w.cnt++}saveW();wrongPage()}
+const listText=q=>{const st=x=>String(x||'').replace(/<[^>]+>/g,' ').replace(/\{[^}]*\}/g,'').replace(/\s+/g,' ').trim().slice(0,70);if(q.kind==='input')return(q.audio?'♪ ':'')+st(q.prompt);if(q.kind==='order')return'어순: '+st(q.ko);return q.audio&&q.audio[0]?'♪ '+st(q.audio[0][1]):st(q.q)};
 window.wrongPage=function(){const ap=A();ap.nav('review');const app=document.getElementById('app');const lv=ap.getLV();
 if(WR&&WR.i<WR.qs.length){const w=WR.qs[WR.i],q=w.q,t=ap.TBY[w.tk];
 app.innerHTML=`<div class="quiz"><div class="score"><span>오답 다시 풀기 · ${E(w.sec)}${t?' · <span class="jp">'+E(t.jp)+'</span>':''}</span><span>${WR.i+1} / ${WR.qs.length} · 정답 ${WR.ok}</span></div><div class="meter" style="margin-bottom:14px"><i style="width:${WR.i/WR.qs.length*100}%"></i></div>
-<p class="note">틀린 횟수 ${w.cnt}번 · ${w.src==='mock'?'모의고사':'유형별 연습'}에서 틀림 · 연속 정답 ${w.ok}/2</p>
-${ap.qHtml(q,{furi:true,reveal:WR.reveal,answered:WR.answered,pick:WR.pick})}<div class="fb">${WR.answered?ap.fbHtml(q,WR.pick===q.a):''}</div>
+<p class="note">틀린 횟수 ${w.cnt}번 · ${SRCN[w.src]||'연습'}에서 틀림 · 연속 정답 ${w.ok}/2</p>
+${q.kind==='input'?inputHtml(q):q.kind==='order'?orderHtml(q):ap.qHtml(q,{furi:true,reveal:WR.reveal,answered:WR.answered,pick:WR.pick})+`<div class="fb">${WR.answered?ap.fbHtml(q,WR.pick===q.a):''}</div>`}
 <div class="row">${WR.answered?'<button class="btn" data-wrnext="1">다음 문제</button>':''}<button class="btn ghost" data-wrstop="1">오답 목록</button></div></div>`;
-if(q.audio&&!WR.answered&&WR.played!==WR.i){WR.played=WR.i;setTimeout(()=>ap.playSeq(q.audio),300)}return}
+if(q.audio&&!WR.answered&&WR.played!==WR.i){WR.played=WR.i;setTimeout(()=>ap.playSeq(q.audio),300)}
+const fm=document.getElementById('wrf');if(fm){const inp=document.getElementById('wri');inp.focus();fm.onsubmit=e=>{e.preventDefault();if(WR.answered||!inp.value.trim())return;wrAnswer(KANA.match(inp.value,q.ans),inp.value)}}return}
 if(WR){const r=WR;WR=null;app.innerHTML=`<h1>다시 풀기 결과: ${r.ok} / ${r.qs.length}</h1><p class="lead">두 번 연속 맞힌 문제는 "해결"로 옮겨졌어요. 남은 문제는 며칠 뒤에 다시 풀어 보세요.</p><div class="row"><a class="btn" href="#wrong">오답 목록</a><a class="btn ghost" href="#review">복습 홈</a></div>`;return}
 const f=ap.ui().wrf||'open';const list=wrong.filter(w=>w.lv===lv&&(f==='done'?w.done:!w.done));
 const secs=[...new Set(list.map(w=>w.sec))];
 app.innerHTML=`<h1>오답노트 · ${lv}</h1><p class="lead">유형별 연습과 모의고사에서 틀린 문제가 자동으로 모여요. 다시 풀어서 두 번 연속 맞히면 "해결됨"으로 넘어가요. 단어·한자·문법 퀴즈에서 틀린 것은 <a href="#review">복습 카드</a>에 자동으로 들어가요.</p>
 <div class="chips"><button class="chip${f==='open'?' on':''}" data-wrf="open">아직 못 푼 문제 ${wrong.filter(w=>w.lv===lv&&!w.done).length}</button><button class="chip${f==='done'?' on':''}" data-wrf="done">해결됨 ${wrong.filter(w=>w.lv===lv&&w.done).length}</button></div>
 ${list.length?`${f==='open'?`<div class="row"><button class="btn" data-wrgo="all">전체 다시 풀기 (${list.length})</button>${secs.length>1?secs.map(s=>`<button class="btn ghost" data-wrgo="${E(s)}">${E(s)} ${list.filter(w=>w.sec===s).length}</button>`).join(''):''}</div>`:''}
-<div class="wl">${list.slice(0,80).map(w=>{const t=ap.TBY[w.tk];return`<div class="wi"><div class="sub">${E(w.sec)}${t?' · '+E(t.ko):''} · 틀린 횟수 ${w.cnt}${w.done?' · 해결':''}</div><div class="jp">${E(w.q.audio&&w.q.audio[0]?'♪ '+String(w.q.audio[0][1]).replace(/\{[^}]*\}/g,'').slice(0,70):w.q.q.replace(/<[^>]+>/g,'').replace(/\{[^}]*\}/g,'').slice(0,70))}</div><div class="sub">정답: <span class="jp">${E(String(w.q.o[w.q.a]).replace(/\{[^}]*\}/g,''))}</span></div></div>`}).join('')}</div>`
+<div class="wl">${list.slice(0,80).map(w=>{const t=ap.TBY[w.tk];return`<div class="wi"><div class="sub">${E(w.sec)}${t?' · '+E(t.ko):''} · 틀린 횟수 ${w.cnt}${w.done?' · 해결':''}</div><div class="jp">${E(listText(w.q))}</div><div class="sub">정답: <span class="jp">${E(String(w.q.kind?w.q.show:w.q.o[w.q.a]).replace(/<[^>]+>/g,'').replace(/\{[^}]*\}/g,''))}</span> · ${SRCN[w.src]||''}</div></div>`}).join('')}</div>`
 :`<div class="empty">${f==='open'?'아직 틀린 문제가 없어요. 유형별 연습이나 모의고사를 풀면 틀린 문제가 여기에 모여요.':'아직 해결한 문제가 없어요.'}</div>`}`};
 
 // ---------- 내 단어장 화면 ----------
@@ -168,7 +181,12 @@ if(d.wrgo){const lv=ap.getLV();const qs=ap.shuffle(wrong.filter(w=>w.lv===lv&&!w
 if(d.qa!==undefined&&WR&&location.hash==='#wrong'){if(WR.answered)return;WR.answered=true;window.DAY&&DAY.inc('wrongtry');WR.pick=+d.qa;const w=WR.qs[WR.i];if(WR.pick===w.q.a){WR.ok++;w.ok++;if(w.ok>=2){w.done=true;w.doneAt=Date.now()}}else{w.ok=0;w.cnt++}saveW();try{speechSynthesis.cancel()}catch(e){}wrongPage();return}
 if(d.reveal&&WR&&location.hash==='#wrong'){WR.reveal=1;wrongPage();return}
 if(d.qplay&&WR&&location.hash==='#wrong'){ap.playSeq(WR.qs[WR.i].q.audio);return}
-if(d.wrnext){WR.i++;WR.answered=false;WR.reveal=0;wrongPage();window.scrollTo(0,0);return}
+if(d.wrplay&&WR){ap.playSeq(WR.qs[WR.i].q.audio);return}
+if(d.wrskip&&WR&&!WR.answered){wrAnswer(false,'');return}
+if(d.wrtk!==undefined&&WR){WR.ord.pick.push(+d.wrtk);wrongPage();return}
+if(d.wrun!==undefined&&WR){WR.ord.pick.splice(+d.wrun,1);wrongPage();return}
+if(d.wrordc&&WR&&!WR.answered){const q=WR.qs[WR.i].q,s=WR.ord;const pl=x=>String(x).replace(/\{[^}]*\}/g,'');wrAnswer(s.pick.map(k=>pl(q.tok[k])).join('')===q.tok.map(pl).join(''),'');return}
+if(d.wrnext){WR.i++;WR.answered=false;WR.reveal=0;WR.val='';wrongPage();window.scrollTo(0,0);return}
 if(d.wrstop){WR=null;wrongPage();return}
 if(d.mysay){ap.say(d.mysay);return}
 if(d.mydel){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='한 번 더 누르면 삭제';return}MY.del(d.mydel);mywordsPage();return}

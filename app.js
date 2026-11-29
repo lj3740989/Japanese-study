@@ -248,6 +248,7 @@ function answerP(t){
 const g=t.dataset.pg,j=+t.dataset.pj,ans=+t.dataset.pa,box=t.parentElement;if(box.dataset.done)return;box.dataset.done=1;
 const ok=j===ans;DAY.inc(g==='l'?'listen':'read');DAY.acc(LV,g==='l'?'청해':'독해',ok);box.querySelectorAll('button').forEach((b,k)=>{if(k===ans)b.classList.add('right');else if(b===t)b.classList.add('wrong')});
 const src=g==='l'?PA.l[0]:PA.r[+g.slice(1)];
+if(window.SRS){let q;if(g==='l'){const L=src;q={audio:[['N',L.sit],...L.lines,['N',L.sit.split('。').slice(1).join('。')]],q:'▶ 듣고 알맞은 답을 고르세요.',o:L.o,a:L.a,why:L.why,trans:L.ko,script:[['N',L.sit],...L.lines],sec:'청해'}}else{const P=D().READING[ui[PK('read')].i];q={passage:P.text,trans:P.ko,q:ruby(src.q),o:src.o,a:src.a,why:src.why,sec:'독해'}}ok?SRS.okWrong(q):SRS.addWrong(q,g==='l'?'listen':'read')}
 $('#fb-'+g).innerHTML=`<div class="box${ok?'':' tip'}"><b>${ok?'정답!':'아쉬워요. 정답은 '+(ans+1)+'번'}</b>${esc(src.why)}</div>`;
 if(g==='l'){$('#script').open=true;markDone(PK('listen'),ui[PK('listen')].i)}
 else if([...app.querySelectorAll('.qblock .opts')].every(o=>o.dataset.done))markDone(PK('read'),ui[PK('read')].i);
