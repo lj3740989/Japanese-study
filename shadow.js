@@ -14,6 +14,23 @@ function lcs(a,b){a=[...a];b=[...b];const m=b.length;let prev=new Array(m+1).fil
 function sim(target,heard){const k=window.KANA?KANA.k2h:(x=>x);const t=np(plain(target)),h=np(heard);if(!t||!h)return 0;const t2=k(t),h2=k(h);return Math.max(lcs(t,h),lcs(t2,h2))/Math.max(t.length,h.length)}
 function markTarget(target,heard){const t=[...np(plain(target))],h=[...np(heard)];const n=t.length,m=h.length;const T=Array.from({length:n+1},()=>new Array(m+1).fill(0));for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)T[i][j]=t[i]===h[j]?T[i+1][j+1]+1:Math.max(T[i+1][j],T[i][j+1]);
 let i=0,j=0,o='';while(i<n){if(j<m&&t[i]===h[j]){o+=E(t[i]);i++;j++}else if(j<m&&T[i][j+1]>=T[i+1][j])j++;else{o+=`<b class="dmiss">${E(t[i])}</b>`;i++}}return o}
+// ---------- 발음(읽기)으로 바꿔 비교 ----------
+// "食べる"와 "たべる", 조사 "は"(わ)·"へ"(え), 장음(とうきょう/トーキョー)을 같은 소리로 맞춰요.
+const VOW={'あ':'あ','か':'あ','さ':'あ','た':'あ','な':'あ','は':'あ','ま':'あ','や':'あ','ら':'あ','わ':'あ','が':'あ','ざ':'あ','だ':'あ','ば':'あ','ぱ':'あ','ゃ':'あ','ぁ':'あ',
+'い':'い','き':'い','し':'い','ち':'い','に':'い','ひ':'い','み':'い','り':'い','ぎ':'い','じ':'い','ぢ':'い','び':'い','ぴ':'い','ぃ':'い',
+'う':'う','く':'う','す':'う','つ':'う','ぬ':'う','ふ':'う','む':'う','ゆ':'う','る':'う','ぐ':'う','ず':'う','づ':'う','ぶ':'う','ぷ':'う','ゅ':'う','ぅ':'う',
+'え':'え','け':'え','せ':'え','て':'え','ね':'え','へ':'え','め':'え','れ':'え','げ':'え','ぜ':'え','で':'え','べ':'え','ぺ':'え','ぇ':'え',
+'お':'お','こ':'お','そ':'お','と':'お','の':'お','ほ':'お','も':'お','よ':'お','ろ':'お','を':'お','ご':'お','ぞ':'お','ど':'お','ぼ':'お','ぽ':'お','ょ':'お','ぉ':'お'};
+function canon(h){let o='';for(const c of h){if(c==='ー'){const v=VOW[o.slice(-1)];o+=v||''}else o+=c}return o.replace(/([おこそとのほもよろごぞどぼぽょ])う/g,'$1お').replace(/([えけせてねへめれげぜでべぺ])い/g,'$1え').replace(/を/g,'お').replace(/ぢ/g,'じ').replace(/づ/g,'ず')}
+const k2h=s=>window.KANA?KANA.k2h(s):s;
+function prons(text){const TK=window.__TK;if(!TK)return null;return TK.tokenize(String(plain(text)).replace(/[、。！？!?,.・「」『』（）()\s　…～〜-]/g,'')).map(t=>({s:t.surface_form,p:canon(k2h(t.pronunciation&&t.pronunciation!=='*'?t.pronunciation:(t.reading&&t.reading!=='*'?t.reading:t.surface_form)))}))}
+async function ready(onWait){if(window.__TK)return true;if(!window.loadTokenizer)return false;try{if(!(window.tokenizerReady&&tokenizerReady())&&onWait)onWait();window.__TK=await loadTokenizer();return true}catch(e){return false}}
+function simP(target,heard){const a=prons(target),b=prons(heard);if(!a||!b)return sim(target,heard);const x=a.map(t=>t.p).join(''),y=b.map(t=>t.p).join('');if(!x||!y)return 0;return lcs(x,y)/Math.max(x.length,y.length)}
+// 원문 단어별로 발음이 얼마나 들렸는지 표시해요(80% 미만이면 빨간색, 촉음·장음 하나 빠져도 표시돼요)
+function markP(target,heard){const a=prons(target),b=prons(heard);if(!a||!b)return markTarget(target,heard);const T=[],own=[];a.forEach((t,i)=>{for(const c of t.p){T.push(c);own.push(i)}});const H=[...b.map(t=>t.p).join('')];
+const n=T.length,m=H.length,D=Array.from({length:n+1},()=>new Array(m+1).fill(0));for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)D[i][j]=T[i]===H[j]?D[i+1][j+1]+1:Math.max(D[i+1][j],D[i][j+1]);
+const hit=new Array(n).fill(0);let i=0,j=0;while(i<n&&j<m){if(T[i]===H[j]){hit[i]=1;i++;j++}else if(D[i+1][j]>=D[i][j+1])i++;else j++}
+const ok=a.map(()=>[0,0]);T.forEach((_,k)=>{ok[own[k]][1]++;ok[own[k]][0]+=hit[k]});return a.map((t,k)=>ok[k][1]&&ok[k][0]/ok[k][1]<.8?`<b class="dmiss">${E(t.s)}</b>`:E(t.s)).join('')}
 const SRMSG={unsupported:'이 브라우저는 음성 인식을 지원하지 않아요. (안드로이드·PC의 Chrome, Edge, iPhone Safari 최신 버전에서 돼요.) 대신 직접 입력해서 확인할 수 있어요.','not-allowed':'마이크 사용이 허용되지 않았어요. 브라우저 주소창의 자물쇠(사이트 설정)에서 마이크를 허용하거나, 직접 입력해서 확인해 주세요.','service-not-allowed':'이 기기에서는 음성 인식을 쓸 수 없어요. 직접 입력해서 확인해 주세요.','no-speech':'소리가 들리지 않았어요. 마이크 가까이에서 다시 말해 보세요.','network':'음성 인식에 인터넷 연결이 필요해요. 연결을 확인해 주세요.','audio-capture':'마이크를 찾지 못했어요.'};
 const srMsg=e=>SRMSG[e]||'음성 인식이 중간에 멈췄어요. 다시 시도해 주세요.';
 
@@ -21,7 +38,7 @@ const srMsg=e=>SRMSG[e]||'음성 인식이 중간에 멈췄어요. 다시 시도
 let REC=null;// {mr,chunks,stream}
 async function recStart(){if(!navigator.mediaDevices||!window.MediaRecorder)throw'unsupported';const stream=await navigator.mediaDevices.getUserMedia({audio:true});const mr=new MediaRecorder(stream);const chunks=[];mr.ondataavailable=e=>chunks.push(e.data);REC={mr,chunks,stream};mr.start()}
 function recStop(){return new Promise(res=>{if(!REC)return res(null);const{mr,chunks,stream}=REC;mr.onstop=()=>{stream.getTracks().forEach(t=>t.stop());const url=URL.createObjectURL(new Blob(chunks,{type:mr.mimeType||'audio/webm'}));REC=null;res(url)};mr.stop()})}
-window.SPEECH={supported:!!SR,canRecord:!!(navigator.mediaDevices&&window.MediaRecorder),recognize,sim,markTarget,srMsg,recStart,recStop};
+window.SPEECH={supported:!!SR,canRecord:!!(navigator.mediaDevices&&window.MediaRecorder),recognize,sim:(a,b)=>window.__TK?simP(a,b):sim(a,b),markTarget:(a,b)=>window.__TK?markP(a,b):markTarget(a,b),ready,canon,prons,srMsg,recStart,recStop};
 
 // ---------- 쉐도잉 화면 ----------
 let SH=null;let myUrls={};
@@ -52,10 +69,10 @@ function stopAll(){if(SH){SH.run=false;clearTimeout(SH.tm)}try{speechSynthesis.c
 function runAll(){const sel=SH.sel,u=A().ui();SH.run=true;SH.cur=0;const step=()=>{if(!SH.run||SH.cur>=sel.lines.length){SH.run=false;SH.cur=null;render();return}const l=sel.lines[SH.cur];render();const el=document.getElementById('sh'+SH.cur);el&&el.scrollIntoView({block:'center',behavior:'smooth'});
 try{speechSynthesis.cancel();const ut=new SpeechSynthesisUtterance(plain(l.jp).replace(/\s/g,''));ut.lang='ja-JP';ut.rate=.85*(u.rate||1);ut.onend=()=>{SH.tm=setTimeout(()=>{SH.cur++;step()},durOf(l.jp)*1000+600)};ut.onerror=ut.onend;speechSynthesis.speak(ut)}catch(e){SH.run=false}};step()}
 async function check(i){const sel=SH.sel,l=sel.lines[i],box=document.getElementById('shr'+i);
-const show=heard=>{const p=Math.round(sim(l.jp,heard)*100);box.innerHTML=`<div class="box${p>=80?'':' tip'}"><b>알아들은 문장: <span class="jp">${E(heard)}</span></b>원문과 겹치는 정도 ${p}% ${p>=90?'· 아주 잘 알아들었어요':p>=70?'· 거의 맞아요':'· 빨간 부분을 다시 들어 보세요'}<br><span class="jp dline">${markTarget(l.jp,heard)}</span></div>`;window.DAY&&DAY.inc('speak')};
+const show=async heard=>{await ready(()=>{box.innerHTML='<p class="note">처음 한 번만 발음 비교용 사전(약 18MB)을 받고 있어요… 다음부터는 바로 돼요.</p>'});const p=Math.round(SPEECH.sim(l.jp,heard)*100);box.innerHTML=`<div class="box${p>=80?'':' tip'}"><b>알아들은 문장: <span class="jp">${E(heard)}</span></b>원문과 겹치는 정도 ${p}% ${p>=90?'· 아주 잘 알아들었어요':p>=70?'· 거의 맞아요':'· 빨간 부분을 다시 들어 보세요'}<br><span class="jp dline">${SPEECH.markTarget(l.jp,heard)}</span><br><span class="sub">${window.__TK?'한자·히라가나 표기와 상관없이 발음(읽기)으로 비교했어요. 빨간 단어가 잘 안 들린 부분이에요.':'글자로 비교했어요. 빨간 글자가 놓친 부분이에요.'}</span></div>`;window.DAY&&DAY.inc('speak')};
 if(!SPEECH.supported){box.innerHTML=`<form class="shf"><input class="field jp" placeholder="말한 문장을 직접 써 보세요" lang="ja"><button class="btn">비교</button></form>`;box.querySelector('form').onsubmit=e=>{e.preventDefault();show(box.querySelector('input').value)};return}
 box.innerHTML='<p class="note">🎤 듣고 있어요… 문장을 말하세요.</p>';
-try{const alts=await recognize();const best=alts.reduce((a,b)=>sim(l.jp,b)>sim(l.jp,a)?b:a,alts[0]);show(best)}catch(e){box.innerHTML=`<p class="note">${E(srMsg(e))}</p><form class="shf"><input class="field jp" placeholder="말한 문장을 직접 써 보세요" lang="ja"><button class="btn">비교</button></form>`;box.querySelector('form').onsubmit=ev=>{ev.preventDefault();show(box.querySelector('input').value)}}}
+try{const alts=await recognize();await ready(()=>{box.innerHTML='<p class="note">처음 한 번만 발음 비교용 사전(약 18MB)을 받고 있어요…</p>'});const best=alts.reduce((a,b)=>SPEECH.sim(l.jp,b)>SPEECH.sim(l.jp,a)?b:a,alts[0]);show(best)}catch(e){box.innerHTML=`<p class="note">${E(srMsg(e))}</p><form class="shf"><input class="field jp" placeholder="말한 문장을 직접 써 보세요" lang="ja"><button class="btn">비교</button></form>`;box.querySelector('form').onsubmit=ev=>{ev.preventDefault();show(box.querySelector('input').value)}}}
 window.shadowPage=()=>{stopAll();render()};
 document.getElementById('app').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!SH||location.hash!=='#shadow')return;const d=b.dataset,u=A().ui(),sel=SH.sel;
 if(d.shrep){u.shrep=+d.shrep;A().saveUi();render();return}

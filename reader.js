@@ -7,6 +7,7 @@ const k2h=s=>(s||'').replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCod
 const KJ=/[\u4e00-\u9fff々〆ヶ]/;
 const POS={'名詞':'명사','動詞':'동사','形容詞':'い형용사','副詞':'부사','助詞':'조사','助動詞':'조동사','連体詞':'연체사','接続詞':'접속사','感動詞':'감동사','記号':'기호','接頭詞':'접두사','フィラー':'추임새'};
 const CLICK=new Set(['名詞','動詞','形容詞','副詞','連体詞','接続詞','感動詞','接頭詞']);
+window.loadTokenizer=()=>loadTk();window.tokenizerReady=()=>!!TK;
 function loadTk(){if(TK)return Promise.resolve(TK);if(loading)return loading;
 loading=new Promise((ok,ng)=>{const go=()=>kuromoji.builder({dicPath:'vendor/kuromoji/dict/'}).build((err,t)=>{if(err){loading=null;ng(err);return}TK=t;ok(t)});
 if(window.kuromoji)go();else{const s=document.createElement('script');s.src='vendor/kuromoji/kuromoji.js';s.onload=go;s.onerror=()=>{loading=null;ng(new Error('load'))};document.head.appendChild(s)}});return loading}

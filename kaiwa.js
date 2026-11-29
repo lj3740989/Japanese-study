@@ -119,7 +119,7 @@ if(d.cvagain){CV.rp=null;rerender(c);return}
 if(d.cvsr&&CV.rp){const rp=CV.rp,l=c.L[rp.i];if(!l||l.s!=='m')return;
 if(!SPEECH.supported){rp.srm='이 브라우저는 음성 인식을 지원하지 않아요. 보기를 눌러 대답해 주세요.';rerender(c);return}
 rp.srm='🎤 듣고 있어요… 대답을 말하세요.';rerender(c);
-try{const alts=await SPEECH.recognize();let best=-1,bs=0,heard=alts[0];const tried=rp.tried[rp.i]||[];
+try{const alts=await SPEECH.recognize();await SPEECH.ready(()=>{rp.srm='처음 한 번만 발음 비교용 사전을 받고 있어요…';rerender(c)});let best=-1,bs=0,heard=alts[0];const tried=rp.tried[rp.i]||[];
 for(const h of alts)l.o.forEach((o,j)=>{if(tried.includes(j))return;const v=SPEECH.sim(o.jp,h);if(v>bs){bs=v;best=j;heard=h}});
 if(best>=0&&bs>=.6){rp.srm=`알아들은 말: 「${E(heard)}」 → 「${E(plain(l.o[best].jp))}」로 판단했어요 (겹치는 정도 ${Math.round(bs*100)}%).`;rpAnswer(c,best)}
 else rp.srm=`알아들은 말: 「${E(heard)}」 — 보기 중 어느 것인지 알기 어려워요. 다시 말하거나 보기를 눌러 주세요.`}
