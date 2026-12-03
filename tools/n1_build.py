@@ -123,7 +123,8 @@ def main():
             keep = []
             for ln in lines:
                 jp, rd, ko = ln.split('|', 2)
-                if jp in words or jp in seen: drop.append(jp); continue
+                base = jp[:-2] if jp.endswith('する') else None
+                if jp in words or jp in seen or (base and (base in words or base in seen)): drop.append(jp); continue
                 seen.add(jp)
                 if re.fullmatch(r'[ァ-ヶー・]+', jp): rd = jp
                 else:
