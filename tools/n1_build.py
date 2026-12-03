@@ -98,7 +98,7 @@ def existing():
         if lv == 'N1': continue
         for g, t in L.get('VOCAB', []):
             for ln in t.split('\n'):
-                if '|' in ln: words.add(ln.split('|')[0].strip())
+                if '|' in ln: words.add(ln.split('|')[0].strip()); words.add(ln.split('|')[0].strip() + '|' + AR.k2h(ln.split('|')[1].strip() or ln.split('|')[0].strip()))
         for g, t in L.get('KANJI', []):
             for ln in t.split('\n'):
                 if '|' in ln: kanji.add(ln.split('|')[0].strip())
@@ -124,7 +124,9 @@ def main():
             for ln in lines:
                 jp, rd, ko = ln.split('|', 2)
                 base = jp[:-2] if jp.endswith('する') else None
-                if jp in words or jp in seen or (base and (base in words or base in seen)): drop.append(jp); continue
+                # 같은 표기라도 읽기가 다르면 다른 단어로 봐요(市場 しじょう / いちば). 읽기까지 같으면 이미 있는 단어예요.
+                same = jp in words and (f'{jp}|{AR.k2h(rd)}' in words or not any(w.startswith(jp + '|') for w in words))
+                if same or jp in seen or (base and (base in words or base in seen)): drop.append(jp); continue
                 seen.add(jp)
                 if re.fullmatch(r'[ァ-ヶー・]+', jp): rd = jp
                 else:

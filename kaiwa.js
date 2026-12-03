@@ -95,13 +95,17 @@ async function freeJudge(c,text,how){const rp=CV.rp;if(!rp||rp.i>=c.L.length)ret
 let t=/^[a-zA-Zāīūēō\s'.,!?-]+$/.test(text)&&window.KANA?(KANA.cands(text)[0]||text):text;t=t.replace(/[a-z]/g,x=>x.toUpperCase()).replace(/[ａ-ｚＡ-Ｚ]/g,x=>String.fromCharCode(x.charCodeAt(0)-0xFEE0).toUpperCase());
 if(window.SPEECH&&!window.__TK){rp.fb='처음 한 번만 발음 비교용 사전(약 18MB)을 받고 있어요…';rerender(c);await SPEECH.ready()}
 if(CV.rp!==rp||rp.i!==idx)return;
-const sc=l.o.map((o,j)=>({j,o,v:Math.max(KANA.match(t,[nopunct(plain(o.jp)),nopunct(reading(o.jp))])?1:0,window.SPEECH?SPEECH.sim(o.jp,t):0,coreSim(o.jp,t))}));
+const NEG=x=>/(ません|ないで(?!す)|なかった|なくて|ない(?!でしょう|ですか|かな|か[？?]|？|\?)|いいえ|だめ|ダメ|無理)/.test(x);const tn=NEG(t);let flip=null;
+const sc=l.o.map((o,j)=>{let v=Math.max(KANA.match(t,[nopunct(plain(o.jp)),nopunct(reading(o.jp))])?1:0,window.SPEECH?SPEECH.sim(o.jp,t):0,coreSim(o.jp,t));
+  // 글자가 비슷해도 긍정·부정이 반대면(食べられます↔食べられません) 같은 대답으로 보지 않아요
+  if(v>=.75&&NEG(plain(o.jp))!==tn){if(o.ok&&!flip)flip=o;v=Math.min(v,.5)}return{j,o,v}});
 const ok=sc.filter(x=>x.o.ok).sort((a,b)=>b.v-a.v)[0],bad=sc.filter(x=>!x.o.ok).sort((a,b)=>b.v-a.v)[0];
 const tried=rp.tried[rp.i]||(rp.tried[rp.i]=[]);
 if(ok&&ok.v>=.75&&(!bad||ok.v>=bad.v)){rp.fb=null;rpAnswer(c,ok.j,text,how);rerender(c);return}
 if(!tried.length)wrongNote(c,l,rp.i);tried.push(-1);
 if(bad&&bad.v>=.75){turn(l,text,how,false,bad.o);if(rp.kind==='real'){missOn(c,l,text,bad.o.why)}else rp.fb=`<b>다시 해 보세요</b>내 대답: <span class="jp">${E(text)}</span><br>${E(bad.o.why)}`;rerender(c);return}
 turn(l,text,how,false,null);
+if(flip){rp.fb=`<b>뜻이 반대예요</b>내 대답: <span class="jp">${E(text)}</span><br>글자는 비슷하지만 긍정·부정이 반대로 들려요. 이렇게 말해 보세요: <span class="jp">${R(flip.jp)}</span>`;if(rp.kind==='real')missOn(c,l,text,'긍정·부정이 모범 대답과 반대예요.');rerender(c);return}
 if(rp.kind==='real'){missOn(c,l,text,'등록된 자연스러운 대답과 많이 달라요.');rerender(c);return}
 rp.fb=`<b>등록된 대답과 달라요</b>내 대답: <span class="jp">${E(text)}</span>${how==='voice'?' (음성 인식 결과)':''}<br>이렇게 말할 수 있어요: ${l.o.filter(o=>o.ok).map(o=>`<span class="jp">${R(o.jp)}</span>`).join(' / ')}<div class="row"><button class="btn ghost" data-cvfmodel="1">모범 대답으로 넘어가기</button></div>`;rerender(c)}
 function wrongNote(c,l,i){if(!window.SRS)return;const prev=[...c.L.slice(0,i)].reverse().find(z=>z.s==='n');const m=model(l);const wr=l.o.filter(o=>!o.ok);
