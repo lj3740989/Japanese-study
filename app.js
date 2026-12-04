@@ -18,7 +18,7 @@ if(window.N3&&N3.VOCAB){MODS.vocab3=mkVocab(N3.VOCAB,'N3');MODS.kanji3=mkKanji(N
 if(window.N2&&N2.VOCAB){MODS.vocab2=mkVocab(N2.VOCAB,'N2');MODS.kanji2=mkKanji(N2.KANJI,'N2');MODS.grammar2=mkGrammar(N2.GRAMMAR,'N2');LVD.N2=N2}
 if(window.N1&&N1.VOCAB){MODS.vocab1=mkVocab(N1.VOCAB,'N1');MODS.kanji1=mkKanji(N1.KANJI,'N1');MODS.grammar1=mkGrammar(N1.GRAMMAR,'N1');LVD.N1=N1}
 // 정답 번호(a)가 없는 문제는 첫 번째 보기가 정답이에요. 모든 단계 자료에 기본값을 채워요.
-for(const L of Object.values(LVD))for(const k in L){const arr=L[k];if(Array.isArray(arr))arr.forEach(x=>{if(!x||typeof x!=='object'||Array.isArray(x))return;if(x.o&&x.a===undefined)x.a=0;if(Array.isArray(x.qs))x.qs.forEach(q=>{if(q&&q.o&&q.a===undefined)q.a=0})})}
+for(const L of [...Object.values(LVD),...['N1','N2','N3','N4','N5'].flatMap(l=>window[l+'MOCK']||[])])for(const k in L){const arr=L[k];if(Array.isArray(arr))arr.forEach(x=>{if(!x||typeof x!=='object'||Array.isArray(x))return;if(x.o&&x.a===undefined)x.a=0;if(Array.isArray(x.qs))x.qs.forEach(q=>{if(q&&q.o&&q.a===undefined)q.a=0})})}
 const LEVELS=Object.keys(LVD);
 const ORDERS={N5:['hira','kata','daku','yoon','vocab','kanji','grammar'],N4:['vocab4','kanji4','grammar4'],N3:['vocab3','kanji3','grammar3'],N2:['vocab2','kanji2','grammar2'],N1:['vocab1','kanji1','grammar1']};
 const LVNOTE={N5:'가나도 모르는 상태에서 N5 합격까지, 이 계단 하나로',N4:'N5 다음 계단: 일상 회화와 짧은 글을 이해하는 N4',N3:'초급과 상급을 잇는 다리: 일상의 글과 자연스러운 속도의 회화를 이해하는 N3',N2:'일본 대학·회사 생활의 기본: 신문 기사와 뉴스를 이해하는 N2',N1:'가장 높은 계단: 논리적인 평론과 자연스러운 속도의 강의·뉴스를 이해하는 N1 (첫 버전, 계속 다듬는 중)'};
@@ -272,7 +272,7 @@ const lq=L=>{const p=noR(L.sit).replace(/\s/g,'').split('。').filter(Boolean);r
 const lkind=L=>{if(L.ty)return L.ty;const q=lq(L);if(/どうして|なぜ|理由|何が(いちばん|一番|問題|大変|心配|いい|よかった|楽し|好き|残念|気に)|どこが|どう思|何と言|どんな|一番|いちばん|気になって|心配|問題は|何がわかりましたか|何がだめ/.test(q))return'P';if(/(ましたか|ですか|でしたか)$/.test(q))return'P';if(/(何人|どこに|どこで)(い|来|き)ますか$|(に|が|人)いますか$|(着|つ)きますか$|何人来ますか$|からですか$/.test(q))return'P';return'K'};
 const LQ=L=>{const m=mix(L.o,L.a);return one({audio:[['N',L.sit],...L.lines,['N',L.sit.split('。').slice(1).join('。')]],q:'▶ 듣고 알맞은 답을 고르세요.',...m,why:L.why,trans:L.ko,script:[['N',L.sit],...L.lines]})};
 const TYPES=[
-{k:'kanjiyomi',sec:'문자·어휘',jp:'漢字読み',ko:'한자 읽기',d:'문장 속 밑줄 친 한자 단어를 어떻게 읽는지 골라요. 장음(う), 탁음(゛), 작은 っ로 헷갈리게 만든 보기를 조심하세요.',groups:()=>[...D().KYOMI.map(x=>one({q:esc(x.s).replace(/【(.*?)】/g,'<u>$1</u>')+'<br><span class="sub">밑줄 단어는 어떻게 읽나요?</span>',...mix(x.o,0),why:x.why,raw:1})),...vocabQs('read').slice(0,15).map(one)]},
+{k:'kanjiyomi',sec:'문자·어휘',jp:'漢字読み',ko:'한자 읽기',d:'문장 속 밑줄 친 한자 단어를 어떻게 읽는지 골라요. 장음(う), 탁음(゛), 작은 っ로 헷갈리게 만든 보기를 조심하세요.',groups:()=>[...D().KYOMI.map(x=>one({q:esc(x.s).replace(/【(.*?)】/g,'<u>$1</u>')+'<br><span class="sub">밑줄 단어는 어떻게 읽나요?</span>',...mix(x.o,0),why:x.why,raw:1})),...(D().__mock?[]:vocabQs('read').slice(0,15).map(one))]},
 {k:'hyoki',sec:'문자·어휘',jp:'表記',ko:'표기',d:'문장 속 밑줄 친 히라가나 단어를 한자로 어떻게 쓰는지 골라요. 모양이 비슷한 한자를 조심하세요. N1에는 나오지 않아요.',groups:()=>LV==='N1'?[]:[...D().HYOKI.map(x=>{const k=/【(.*?)】/.exec(x.s)[1];return one({q:esc(x.s).replace(/【(.*?)】/g,'<u>$1</u>')+'<br><span class="sub">밑줄 단어는 한자로 어떻게 쓰나요?</span>',...mix(x.o,0),why:`${k} = ${x.o[0]}`,raw:1})}),...vocabQs('write').slice(0,15).map(one)]},
 {k:'gokei',sec:'문자·어휘',jp:'語形成',ko:'단어 만들기',d:'앞뒤에 붙는 말(접두어·접미어)이나 복합어를 만드는 말을 골라요. N2에서만 나와요.',groups:()=>(D().GOKEI||[]).map(x=>one({q:ruby(x.s),...mix(x.o,x.a),why:x.why}))},
 {k:'bunmyaku',sec:'문자·어휘',jp:'文脈規定',ko:'문맥 규정',d:'문장의 （ ）에 뜻이 맞는 단어를 골라요.',groups:()=>D().BUNMYAKU.map(x=>one({q:ruby(x.s),...mix(x.o,x.a),why:x.why}))},
@@ -350,11 +350,16 @@ N3:[['언어지식 (문자·어휘)',['문자·어휘'],30],['언어지식 (문�
 N2:[['언어지식 (문자·어휘·문법)·독해',['문자·어휘','문법','독해'],105],['청해',['청해'],50]],
 N1:[['언어지식 (문자·어휘·문법)·독해',['문자·어휘','문법','독해'],110],['청해',['청해'],55]]};
 const MOCK_EXTRA={N1:[['chobun',1],['togo',1],['shucho',1],['gaiyo',2],['togol',2]],N3:[['chobun',1],['gaiyo',2]],N2:[['gokei',3],['togo',1],['shucho',1],['gaiyo',2],['togol',2]]};
-function buildMock(full){const plan=full?FULL_PLAN[LV]:[...MOCK_PLAN,...(MOCK_EXTRA[LV]||[])];let qs=plan.flatMap(([k,n])=>shuffle(TBY[k].groups()).slice(0,n).flat().map(q=>({...q,sec:TBY[k].sec,tk:k})));
+// 모의고사 전용 세트(연습 유형에 나오지 않는 문제) 목록
+const MOCKSETS=()=>(window[LV+'MOCK']||[]);
+function buildMock(full,setId){const plan=full?FULL_PLAN[LV]:[...MOCK_PLAN,...(MOCK_EXTRA[LV]||[])];let qs;
+const set=setId&&MOCKSETS().find(x=>x.id===setId);
+if(set){const o=LV;LVD.__M={...set,__mock:1};LV='__M';try{qs=plan.flatMap(([k,n])=>{let g=[];try{g=TBY[k].groups()||[]}catch(e){}return g.slice(0,n).flat().map(q=>({...q,sec:TBY[k].sec,tk:k}))})}finally{LV=o;delete LVD.__M}full=true}
+else qs=plan.flatMap(([k,n])=>shuffle(TBY[k].groups()).slice(0,n).flat().map(q=>({...q,sec:TBY[k].sec,tk:k})));
 if(!full)return {qs,i:0,ans:[],furi:true,full:false,t0:Date.now()};
 const P=PARTS[LV],pi=sec=>Math.max(0,P.findIndex(p=>p[1].includes(sec)));qs=qs.map((q,k)=>[q,k]).sort((a,b)=>pi(a[0].sec)-pi(b[0].sec)||a[1]-b[1]).map(x=>x[0]);
 let at=0;const parts=P.map(([name,secs,min])=>{const n=qs.filter(q=>secs.includes(q.sec)).length;const o={name,secs,min,from:at,to:at+n,listen:secs.includes('청해')};at+=n;return o});
-return {qs,i:0,ans:[],flag:{},furi:false,full:true,t0:Date.now(),parts,pi:0,intro:true,used:[],pal:false}}
+return {qs,i:0,ans:[],flag:{},furi:false,full:true,t0:Date.now(),parts,pi:0,intro:true,used:[],pal:false,set:set?set.id:null,setTitle:set?set.title:null,setTry:set?((ui.mkset||{})[set.id]||0)+1:0}}
 // 실전 모드 남은 시간
 let MTI=null;
 const partLeft=()=>{const p=MK.parts[MK.pi];return Math.max(0,p.min*60000-(Date.now()-MK.pt0))};
@@ -364,7 +369,7 @@ function mtick(){clearInterval(MTI);MTI=setInterval(()=>{if(!MK||!MK.full||MK.in
 function endPart(timeout){const p=MK.parts[MK.pi];MK.used[MK.pi]=Math.round((Date.now()-MK.pt0)/60000);MK.pi++;MK.intro=true;MK.pal=false;MK.timeoutPart=timeout?p.name:null;if(MK.pi<MK.parts.length)MK.i=MK.parts[MK.pi].from;else MK.i=MK.qs.length;mock();window.scrollTo(0,0)}
 function mockFull(){if(MK.pi>=MK.parts.length)return mockResult();const p=MK.parts[MK.pi];
 if(MK.intro){app.innerHTML=`<div class="quiz">${MK.timeoutPart?`<div class="box tip"><b>시간이 끝났어요</b>「${esc(MK.timeoutPart)}」을(를) 자동으로 제출했어요. 풀지 못한 문제는 오답으로 계산돼요.</div>`:''}
-<p class="sub">실전 모의고사 · ${LV} · ${MK.pi+1}교시 / ${MK.parts.length}</p><h1>${esc(p.name)}</h1><p class="lead">${p.to-p.from}문제 · 제한 시간 ${p.min}분</p>
+<p class="sub">${MK.set?esc(MK.setTitle)+(MK.setTry>1?` (${MK.setTry}번째 응시)`:' (첫 응시)'):'실전 모의고사 · '+LV} · ${MK.pi+1}교시 / ${MK.parts.length}</p><h1>${esc(p.name)}</h1><p class="lead">${p.to-p.from}문제 · 제한 시간 ${p.min}분</p>
 <div class="box">${p.listen?'청해는 실제 시험처럼 음성이 한 번만 나오고, 앞 문제로 돌아갈 수 없어요. 들으면서 바로 답을 고르세요.':'이 교시 안에서는 이전 문제로 돌아가거나 문제 목록에서 원하는 문제로 이동할 수 있어요. 헷갈리는 문제는 "검토 표시"를 해 두세요. 교시를 제출하면 다시 돌아올 수 없어요.'}</div>
 <div class="row"><button class="btn" id="mkstart">${MK.pi===0?'시험 시작':'다음 교시 시작'}</button><button class="btn ghost" id="mkquit">그만두기</button></div></div>`;return}
 const q=MK.qs[MK.i],t=TBY[q.tk],k=MK.i-p.from,n=p.to-p.from;const ansN=MK.ans.slice(p.from,p.to).filter(x=>x!=null).length;const fl=Object.keys(MK.flag).filter(x=>x>=p.from&&x<p.to&&MK.flag[x]).length;
@@ -378,13 +383,15 @@ if(q.audio&&MK.playedI!==MK.i){MK.playedI=MK.i;setTimeout(()=>playSeq(q.audio),3
 const MH=()=>'mh'+LV;
 function mhistHtml(){const h=ui[MH()]||[];const best=ui[MB()];if(!h.length)return best!=null?`<p class="note">지금까지 최고 점수: ${best}점 / 180 (참고용 환산 점수)</p>`:'';
 const fmt=t=>{const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
-return `<h2>응시 기록</h2><p class="note">최고 점수 ${best!=null?best:'-'}점 · 총 ${h.length}회. 점수는 정답률을 180점으로 바꾼 참고용 환산 점수예요.</p><div class="mh"><div class="mhr mhh"><span>날짜</span><span>모드</span><span>점수</span><span>${SCORE[LV].parts.map(p=>esc(p[0].replace(/\(.*\)/,''))).join(' / ')}</span></div>${h.slice().reverse().slice(0,15).map((x,i,arr)=>{const prev=h.slice(0,h.length-1-i).reverse().find(y=>y.full===x.full);const df=prev?x.tot-prev.tot:null;return`<div class="mhr"><span>${fmt(x.d)}</span><span>${x.full?'실전':'빠른'}</span><span><b>${x.tot}</b>${df!=null?` <span class="${df>=0?'up':'down'}">${df>=0?'+':''}${df}</span>`:''}${x.pass?' ✓':''}</span><span>${x.parts.join(' / ')}</span></div>`}).join('')}</div>`}
+return `<h2>응시 기록</h2><p class="note">최고 점수 ${best!=null?best:'-'}점 · 총 ${h.length}회. 점수는 정답률을 180점으로 바꾼 참고용 환산 점수예요.</p><div class="mh"><div class="mhr mhh"><span>날짜</span><span>모드</span><span>점수</span><span>${SCORE[LV].parts.map(p=>esc(p[0].replace(/\(.*\)/,''))).join(' / ')}</span></div>${h.slice().reverse().slice(0,15).map((x,i,arr)=>{const prev=h.slice(0,h.length-1-i).reverse().find(y=>y.full===x.full&&(y.set||null)===(x.set||null));const df=prev?x.tot-prev.tot:null;return`<div class="mhr"><span>${fmt(x.d)}</span><span>${x.set?esc(x.set):x.full?'실전':'빠른'}</span><span><b>${x.tot}</b>${df!=null?` <span class="${df>=0?'up':'down'}">${df>=0?'+':''}${df}</span>`:''}</span><span>${x.parts.join(' / ')}</span></div>`}).join('')}</div>`}
 function mock(){
 if(MK&&MK.full)return mockFull();
 if(!MK){app.innerHTML=`<h1>${LV} 실전 모의고사</h1>
 <p class="lead">실제 시험의 모든 유형을 넣었어요. 문자·어휘, 문법, 독해, 청해를 합쳐 35~40문제 정도이고, 답은 마지막에 한꺼번에 채점해요. 매번 새로 섞여 나와요.</p>
 <div class="box"><b>${LV} 합격 기준 (참고)</b>총점 180점 중 ${SCORE[LV].pass}점 이상, 그리고 ${SCORE[LV].parts.map(p=>`${p[0]} ${p[2]}점 중 ${p[3]}점 이상`).join(', ')}. 정확한 기준은 JLPT 공식 사이트에서 확인하세요.</div>
 <div class="box tip"><b>두 가지 모드</b>빠른 모의고사(연습 모드)는 약 40문제로 20~30분이면 끝나요. 후리가나 전환, 다시 듣기, 음성 속도 조절을 쓸 수 있어요.<br>실전 모드는 실제 시험과 같은 유형별 문항 수(약 ${({N5:67,N4:85,N3:102,N2:107,N1:100})[LV]}문제)로, 실제 시험처럼 교시마다 따로 시간을 재요(${PARTS[LV].map(p=>`${p[0]} ${p[2]}분`).join(' → ')}). 교시 안에서는 이전 문제로 돌아가거나 검토 표시를 할 수 있고, 청해는 음성이 한 번만 나오며 앞 문제로 돌아갈 수 없어요. 시간이 끝나면 그 교시는 자동으로 제출돼요.</div>
+${MOCKSETS().length?`<div class="box"><b>처음 보는 문제로 실력 확인</b>아래 세트는 유형별 연습에 한 번도 나오지 않는 문제(문항·독해 지문·청해 대본 모두)로만 만든 실전 모의고사예요. 실제 시험처럼 교시별 시간을 재요. 실력을 정확히 보려면 각 세트를 처음 풀 때의 결과를 기준으로 삼으세요.<div class="row">${MOCKSETS().map(x=>{const n=(ui.mkset||{})[x.id]||0;return`<button class="btn" data-mkset="${x.id}">${esc(x.title)}${n?` (${n}번 풀었어요)`:' (아직 안 풀었어요)'}</button>`}).join('')}</div></div>`:''}
+<p class="note">아래 두 모드는 유형별 연습과 같은 문제은행에서 골라요. 연습에서 이미 본 문제가 섞일 수 있어요.</p>
 <div class="row"><button class="btn" id="mkgo">빠른 모의고사</button><button class="btn" id="mkfull">실전 길이로 풀기</button><a class="btn ghost" href="#types">유형별 연습</a><a class="btn ghost" href="${OFFICIAL_SAMPLES}" target="_blank" rel="noopener">공식 예제 문제</a></div>${mhistHtml()}`;return}
 if(MK.i>=MK.qs.length)return mockResult();
 const q=MK.qs[MK.i],n=MK.qs.length,t=TBY[q.tk];
@@ -399,11 +406,17 @@ function mockResult(){
 const secs={};MK.qs.forEach((q,k)=>{const s=secs[q.sec]||(secs[q.sec]={c:0,t:0});s.t++;if(MK.ans[k]===q.a)s.c++});
 const SC=SCORE[LV];const pv=SC.parts.map(([nm,ks,mx,mn])=>{const c=ks.reduce((x,k)=>[x[0]+(secs[k]?secs[k].c:0),x[1]+(secs[k]?secs[k].t:0)],[0,0]);return[nm,Math.round(c[0]/Math.max(1,c[1])*mx),mx,mn]});
 const tot=pv.reduce((x,p)=>x+p[1],0),pass=tot>=SC.pass&&pv.every(p=>p[1]>=p[3]);
-if(!MK.saved){MK.saved=1;const h=ui[MH()]||(ui[MH()]=[]);MK.prev=h.slice().reverse().find(y=>y.full===MK.full);h.push({d:Date.now(),full:MK.full,tot,pass,parts:pv.map(p=>p[1]),n:MK.qs.length,c:MK.qs.filter((q,k)=>MK.ans[k]===q.a).length,min:Math.max(1,Math.round((Date.now()-MK.t0)/60000))});if(h.length>100)h.splice(0,h.length-100);if(ui[MB()]==null||tot>ui[MB()])ui[MB()]=tot;saveUi();MK.qs.forEach((q,k)=>DAY.acc(LV,q.sec,MK.ans[k]===q.a));DAY.inc('mock');if(window.SRS)MK.qs.forEach((q,k)=>{if(MK.ans[k]!==q.a)SRS.addWrong(q,'mock')})}
+if(!MK.saved){MK.saved=1;const h=ui[MH()]||(ui[MH()]=[]);MK.prev=h.slice().reverse().find(y=>y.full===MK.full&&(y.set||null)===(MK.set||null));if(MK.set){ui.mkset=ui.mkset||{};ui.mkset[MK.set]=(ui.mkset[MK.set]||0)+1}h.push({d:Date.now(),full:MK.full,set:MK.set||undefined,tot,pass,parts:pv.map(p=>p[1]),n:MK.qs.length,c:MK.qs.filter((q,k)=>MK.ans[k]===q.a).length,min:Math.max(1,Math.round((Date.now()-MK.t0)/60000))});if(h.length>100)h.splice(0,h.length-100);if(ui[MB()]==null||tot>ui[MB()])ui[MB()]=tot;saveUi();MK.qs.forEach((q,k)=>DAY.acc(LV,q.sec,MK.ans[k]===q.a));DAY.inc('mock');if(window.SRS)MK.qs.forEach((q,k)=>{if(MK.ans[k]!==q.a)SRS.addWrong(q,'mock')})}
 const wrong=MK.qs.map((q,k)=>[q,k]).filter(([q,k])=>MK.ans[k]!==q.a);
 const weakT=[...new Set(wrong.map(([q])=>q.tk))];
-app.innerHTML=`${MK.timeout?'<div class="box tip"><b>시간이 끝났어요</b>실제 시험처럼 자동으로 제출했어요. 풀지 못한 문제는 오답으로 계산돼요.</div>':''}<h1>${pass?'합격권이에요':'아직 합격권이 아니에요'}: ${tot}점 / 180</h1><p class="note">참고용 환산 점수${MK.prev?` · 지난번 ${MK.full?'실전':'빠른'} 모의고사 ${MK.prev.tot}점 → 이번 ${tot}점 (${tot-MK.prev.tot>=0?'+':''}${tot-MK.prev.tot})`:''}</p>
-<p class="lead">${pass?(tot>=120?'여유 있게 합격선을 넘었어요. 실제 시험 전에 공식 예제 문제로 마무리하세요.':'합격선은 넘었지만 여유가 적어요. 몇 번 더 풀어서 120점 이상을 목표로 하세요.'):'틀린 유형을 유형별 연습에서 집중해서 풀고 다시 도전하세요.'}</p>
+// 영역별 정답률과 취약 유형 (결과 첫 줄)
+const acc=SC.parts.map(([nm,ks])=>{const c=ks.reduce((x,k)=>[x[0]+(secs[k]?secs[k].c:0),x[1]+(secs[k]?secs[k].t:0)],[0,0]);return[nm.replace(/\(.*\)/,'').trim(),c[0],c[1],c[1]?Math.round(c[0]/c[1]*100):0]});
+const byT={};MK.qs.forEach((q,k)=>{const o=byT[q.tk]||(byT[q.tk]={c:0,t:0});o.t++;if(MK.ans[k]===q.a)o.c++});
+const weak=Object.entries(byT).map(([k,o])=>[k,o.c,o.t,o.c/o.t]).filter(x=>x[3]<.7).sort((a,b)=>a[3]-b[3]||b[2]-a[2]).slice(0,3);
+app.innerHTML=`${MK.timeout?'<div class="box tip"><b>시간이 끝났어요</b>실제 시험처럼 자동으로 제출했어요. 풀지 못한 문제는 오답으로 계산돼요.</div>':''}<h1>${acc.map(x=>`${esc(x[0])} ${x[3]}%`).join(' · ')}</h1>
+<p class="lead">${weak.length?`취약 유형: ${weak.map(([k,c,t])=>`${esc(TBY[k].ko)} ${c}/${t}`).join(', ')}`:'정답률 70% 아래인 유형이 없어요.'}</p>
+<p class="note">${MK.set?(MK.setTry>1?`${esc(MK.setTitle)} · ${MK.setTry}번째 응시예요. 이미 본 문제라서 실제 실력보다 높게 나올 수 있어요.`:`${esc(MK.setTitle)} · 첫 응시 결과예요. 연습에 나오지 않는 문제라서 지금 실력을 가장 잘 보여 줘요.`):(MOCKSETS().length?'유형별 연습과 같은 문제은행에서 골랐어요. 이미 본 문제가 섞여 있으면 실제 실력보다 높게 나올 수 있어요. 처음 보는 문제로 확인하려면 전용 모의고사 세트를 풀어 보세요.':'유형별 연습과 같은 문제은행에서 골랐어요. 이미 본 문제가 섞여 있으면 실제 실력보다 높게 나올 수 있어요.')}${MK.prev?` · 지난번 같은 모드 ${MK.prev.tot}점 → 이번 ${tot}점`:''}</p>
+<div class="box"><b>참고 환산 점수 ${tot} / 180</b>정답률을 그대로 180점으로 바꾼 숫자라서 합격 여부를 알려 주지 않아요. 실제 JLPT는 문항반응이론(IRT)으로 계산한 척도 점수예요. 참고로 합격 기준은 총점 ${SC.pass}점 이상이고 영역마다 최소 점수가 있어요. 이번 환산으로는 ${pass?'두 기준에 모두 닿았어요':'아직 닿지 않은 기준이 있어요'}.</div>
 <div class="path">${pv.map(([nm,v,m,min])=>`<div class="step"><span class="n">${v>=min?'✓':'!'}</span><span><h3>${nm}</h3><p>${v} / ${m}점 (최소 ${min}점)</p><span class="meter"><i style="width:${v/m*100}%"></i></span></span><span class="pct"></span></div>`).join('')}</div>
 <p class="note">${MK.full?`실전 ${MK.qs.length}문제 · 안 푼 문제 ${MK.qs.filter((q,k)=>MK.ans[k]==null).length}개 · 교시별 걸린 시간: ${MK.parts.map((p,i)=>`${p.name} ${MK.used[i]??'-'}/${p.min}분`).join(', ')}. `:''}${SECS.filter(k=>secs[k]).map(k=>`${k} ${secs[k].c}/${secs[k].t}`).join(' · ')}. 이 점수는 정답률을 180점으로 바꾼 참고용 환산 점수예요. 실제 JLPT는 문항반응이론(IRT)으로 계산한 척도 점수라서 같은 정답률이어도 점수가 달라질 수 있어요.</p>
 ${weakT.length?`<h2>더 연습할 유형</h2><div class="chips">${weakT.map(k=>`<button class="chip" data-tk="${k}">${TBY[k].ko}</button>`).join('')}</div>`:''}
@@ -446,7 +459,8 @@ if(d.li!==undefined){ui[PK('listen')].i=+d.li;saveUi();listen();window.scrollTo(
 if(d.play==='r'){playSeq([['N',D().READING[ui[PK('read')].i].text]]);return}
 if(d.play==='l'){const L=D().LISTEN[ui[PK('listen')].i];playSeq([['N',L.sit],...L.lines,['N',L.sit.split('。').slice(1).join('。')]]);return}
 if(d.play==='ls'||d.sayseq!==undefined){playSeq(D().LISTEN[ui[PK('listen')].i].lines);return}
-if(t.id==='mkgo'||t.id==='mkfull'||t.id==='mkagain'){MK=buildMock(t.id==='mkfull'||(t.id==='mkagain'&&MK&&MK.full));mock();window.scrollTo(0,0);return}
+if(t.id==='mkgo'||t.id==='mkfull'||t.id==='mkagain'){MK=t.id==='mkagain'&&MK&&MK.set?buildMock(true,MK.set):buildMock(t.id==='mkfull'||(t.id==='mkagain'&&MK&&MK.full));mock();window.scrollTo(0,0);return}
+if(d.mkset){MK=buildMock(true,d.mkset);mock();window.scrollTo(0,0);return}
 if(d.qa!==undefined&&location.hash==='#mock'&&MK&&MK.full){const p=MK.parts[MK.pi];MK.ans[MK.i]=+d.qa;if(MK.i<p.to-1){if(p.listen)try{synth&&synth.cancel()}catch(e){}MK.i++;window.scrollTo(0,0)}mock();return}
 if(d.qa!==undefined&&location.hash==='#mock'&&MK){MK.ans[MK.i]=+d.qa;MK.i++;MK.reveal=0;try{synth&&synth.cancel()}catch(e){}mock();window.scrollTo(0,0);return}
 if(MK&&MK.full&&location.hash==='#mock'){const p=MK.parts[MK.pi];

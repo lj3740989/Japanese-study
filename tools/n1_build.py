@@ -10,7 +10,7 @@ os.makedirs(OUT, exist_ok=True)
 
 # 자동 읽기가 틀리기 쉬운 말: 여기서 바로잡아요 (표기 → 읽기)
 AR.OV.pop('約', None)
-AR.OV.update({'契約':'けいやく','何気なく':'なにげなく','新入社員':'しんにゅうしゃいん','音沙汰':'おとさた','検査着':'けんさぎ','十二月十日':'じゅうにがつとおか','十二月二十四日':'じゅうにがつにじゅうよっか','狭め':'せまめ','何時':'なんじ','山道':'やまみち','形になって':'かたちになって','運転しない方':'うんてんしないかた','以上の方法':'いじょうのほうほう','お持ちの方':'おもちのかた','言い方':'いいかた','近所の方':'きんじょのかた','学生の方':'がくせいのかた','来年度':'らいねんど','十一月三十日':'じゅういちがつさんじゅうにち','二十日':'はつか','七日以上':'なのかいじょう','来月一日':'らいげつついたち','二人一組':'ふたりひとくみ','一月中旬':'いちがつちゅうじゅん','一か月':'いっかげつ','出さんばかり':'ださんばかり','光を当て':'ひかりをあて','印刷所':'いんさつじょ',
+AR.OV.update({'受講後':'じゅこうご','二十歳':'はたち','強い日差し':'つよいひざし','精一杯':'せいいっぱい','外国人':'がいこくじん','書き留め':'かきとめ','一週間':'いっしゅうかん','一本ずつ':'いっぽんずつ','水道管':'すいどうかん','契約':'けいやく','何気なく':'なにげなく','新入社員':'しんにゅうしゃいん','音沙汰':'おとさた','検査着':'けんさぎ','十二月十日':'じゅうにがつとおか','十二月二十四日':'じゅうにがつにじゅうよっか','狭め':'せまめ','何時':'なんじ','山道':'やまみち','形になって':'かたちになって','運転しない方':'うんてんしないかた','以上の方法':'いじょうのほうほう','お持ちの方':'おもちのかた','言い方':'いいかた','近所の方':'きんじょのかた','学生の方':'がくせいのかた','来年度':'らいねんど','十一月三十日':'じゅういちがつさんじゅうにち','二十日':'はつか','七日以上':'なのかいじょう','来月一日':'らいげつついたち','二人一組':'ふたりひとくみ','一月中旬':'いちがつちゅうじゅん','一か月':'いっかげつ','出さんばかり':'ださんばかり','光を当て':'ひかりをあて','印刷所':'いんさつじょ',
  '一言':'ひとこと','何度':'なんど','何日':'なんにち','何人':'なんにん','何枚':'なんまい','何冊':'なんさつ','何十年':'なんじゅうねん','何百冊':'なんびゃくさつ','何億円':'なんおくえん','何万人':'なんまんにん','何回':'なんかい','何も':'なにも','何を':'なにを','何が':'なにが','何か':'なにか','何の':'なんの','何で':'なんで','何でも':'なんでも',
  '一人':'ひとり','二人':'ふたり','一つ':'ひとつ','二つ':'ふたつ','三つ':'みっつ','一日':'いちにち','一日中':'いちにちじゅう','今日中':'きょうじゅう','十数分':'じゅうすうふん',
  '一目':'いちもく','一理':'いちり','一概':'いちがい','一律':'いちりつ','一向':'いっこう','一切':'いっさい','一挙':'いっきょ','一気':'いっき','一筋縄':'ひとすじなわ','一喜一憂':'いっきいちゆう','一歩':'いっぽ','一段落':'いちだんらく','一度':'いちど','一部':'いちぶ','一番':'いちばん','一方':'いっぽう','一見':'いっけん','一変':'いっぺん','一層':'いっそう',
@@ -165,22 +165,24 @@ def main():
     P = {}
     for f in sorted(x for x in os.listdir(S) if re.fullmatch(r'p\d+\.json', x)):
         for k, v in json.load(open(os.path.join(S, f), encoding='utf8')).items(): P.setdefault(k, []).extend(v)
-    def C(x, keys):
-        for k in keys:
-            if k in x:
-                if isinstance(x[k], list): x[k] = [cv(i) for i in x[k]]
-                else: x[k] = cv(x[k])
-    for x in P.get('BUNMYAKU', []) + P.get('IIKAE', []) + P.get('GQ', []): C(x, ['s', 'o'])
-    for x in P.get('YOHO', []): C(x, ['w', 'o'])
-    for x in P.get('NARABE', []): C(x, ['b', 'p', 'e'])
-    for k in ['BUNSHO', 'READING', 'CHUBUN', 'CHOBUN', 'TOGO', 'SHUCHO', 'JOHO']:
-        for x in P.get(k, []):
-            C(x, ['text', 'notice'])
-            for q in x['qs']: C(q, ['q', 'o'])
-    for k in ['LISTEN', 'GAIYO', 'TOGOL']:
-        for x in P.get(k, []):
-            C(x, ['sit', 'q', 'o']); x['lines'] = [[v, cv(t)] for v, t in x['lines']]
-    for x in P.get('SOKUJI', []): C(x, ['s', 'o'])
+    def convert(P):
+        def C(x, keys):
+            for k in keys:
+                if k in x:
+                    if isinstance(x[k], list): x[k] = [cv(i) for i in x[k]]
+                    else: x[k] = cv(x[k])
+        for x in P.get('BUNMYAKU', []) + P.get('IIKAE', []) + P.get('GQ', []): C(x, ['s', 'o'])
+        for x in P.get('YOHO', []): C(x, ['w', 'o'])
+        for x in P.get('NARABE', []): C(x, ['b', 'p', 'e'])
+        for k in ['BUNSHO', 'READING', 'CHUBUN', 'CHOBUN', 'TOGO', 'SHUCHO', 'JOHO']:
+            for x in P.get(k, []):
+                C(x, ['text', 'notice'])
+                for q in x['qs']: C(q, ['q', 'o'])
+        for k in ['LISTEN', 'GAIYO', 'TOGOL']:
+            for x in P.get(k, []):
+                C(x, ['sit', 'q', 'o']); x['lines'] = [[v, cv(t)] for v, t in x['lines']]
+        for x in P.get('SOKUJI', []): C(x, ['s', 'o'])
+    convert(P)
     keys = ['READING','LISTEN','GQ','KYOMI','HYOKI','BUNMYAKU','IIKAE','YOHO','NARABE','BUNSHO','CHUBUN','CHOBUN','JOHO','HATSUWA','SOKUJI','GAIYO','GOKEI','TOGO','SHUCHO','TOGOL']
     with open(os.path.join(OUT, 'init.js'), 'w', encoding='utf8') as o:
         o.write("// N1 데이터 초기화 (N1에는 表記·語形成·発話表現이 없어요)\nwindow.N1=window.N1||{};\nfor(const k of " + json.dumps(keys) + ")N1[k]=N1[k]||[];\n")
@@ -192,6 +194,28 @@ def main():
             o.write(f'// N1 연습 문제: {title}. 원본: tools/n1_src/p*.json (후리가나는 tools/n1_build.py가 붙여요)\n')
             for k in ks:
                 if P.get(k): o.write(f'for(const x of {json.dumps(P[k], ensure_ascii=False)})N1.{k}.push(x);\n')
+    # 실전 모의고사 전용 세트: 연습 문제은행과 섞이지 않게 따로 만들어요 (tools/n1_src/mock<번호>_*.json)
+    def norm(t): return re.sub(r'[\s{}（）()、。「」]|\{[^}]*\}', '', t or '')
+    seenP = set()
+    for k, v in P.items():
+        for x in v:
+            for f in ('s', 'text', 'notice', 'sit', 'w'):
+                if x.get(f): seenP.add(norm(x[f])[:40])
+    sets = {}
+    for f in sorted(os.listdir(S)):
+        m = re.fullmatch(r'mock(\d+)_\w+\.json', f)
+        if m:
+            for k, v in json.load(open(os.path.join(S, f), encoding='utf8')).items(): sets.setdefault(m.group(1), {}).setdefault(k, []).extend(v)
+    overlap = []
+    for n, M in sets.items():
+        for k, v in M.items():
+            for x in v:
+                for f in ('s', 'text', 'notice', 'sit', 'w'):
+                    if x.get(f) and norm(x[f])[:40] in seenP: overlap.append((n, k, x[f][:30]))
+        convert(M)
+    with open(os.path.join(OUT, 'mock.js'), 'w', encoding='utf8') as o:
+        o.write('// N1 실전 모의고사 전용 세트 (연습 유형에는 나오지 않아요). 원본: tools/n1_src/mock*.json\nwindow.N1MOCK=' + json.dumps([{'id': 'N1-' + n, 'title': f'N1 실전 모의고사 {n}회', **M} for n, M in sorted(sets.items())], ensure_ascii=False) + ';\n')
+    print('mock sets', {n: {k: len(v) for k, v in M.items()} for n, M in sets.items()}, 'overlap', overlap)
     print('vocab', nv, 'drop(이미 다른 단계)', len(drop), ' '.join(drop))
     print('kanji', nk, 'drop', ''.join(kd)); print('grammar', ng)
     print({k: len(v) for k, v in P.items()})
