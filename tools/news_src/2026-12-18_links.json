@@ -1,0 +1,14 @@
+{
+ "date": "2026-12-18",
+ "links": [
+  {"lv": "N4", "t": "日本のことば事典「おみくじ」", "url": "https://matcha-jp.com/easy/892", "src": "MATCHA やさしい日本語", "ko": "신사에서 뽑는 운세 종이 '오미쿠지'", "tip": "후리가나 있음 · 짧은 글 · 새해 어휘"},
+  {"lv": "N4", "t": "日本のことば事典「メロンパン」", "url": "https://matcha-jp.com/easy/988", "src": "MATCHA やさしい日本語", "ko": "멜론 맛이 안 나는 메론빵 이야기", "tip": "후리가나 있음 · 짧은 글"},
+  {"lv": "N4", "t": "日本のことば事典「厄」", "url": "https://matcha-jp.com/easy/1212", "src": "MATCHA やさしい日本語", "ko": "액년과 액막이 풍습", "tip": "후리가나 있음 · 짧은 글"},
+  {"lv": "N3", "t": "日本のことば事典「相撲」", "url": "https://matcha-jp.com/easy/1202", "src": "MATCHA やさしい日本語", "ko": "스모의 유래와 생활 속 스모 말", "tip": "후리가나 있음 · 어휘 설명 글"},
+  {"lv": "N3", "t": "日本のことば事典「東北地方」", "url": "https://matcha-jp.com/easy/1555", "src": "MATCHA やさしい日本語", "ko": "도호쿠 지방의 자연·축제·음식", "tip": "후리가나 있음 · 설명이 긴 글"},
+  {"lv": "N3", "t": "冬にだけ見ることができる雪と氷(ice)の村・北海道「しかりべつ湖コタン」", "url": "https://matcha-jp.com/easy/1508", "src": "MATCHA やさしい日本語", "ko": "호수 위에 생기는 눈과 얼음 마을", "tip": "후리가나 있음 · 관광 소개 글"},
+  {"lv": "N2", "t": "小寒", "url": "https://www.nippon.com/ja/japan-topics/b09724/", "src": "nippon.com", "ko": "1월 초 절기 '소한'과 새해 풍습", "tip": "일반 일본어 기사 · 일부 읽기 표기"},
+  {"lv": "N2", "t": "当世風・日本の「二十四節気」", "url": "https://www.nippon.com/ja/japan-topics/b09701/", "src": "nippon.com", "ko": "1년을 24로 나누는 절기 이야기", "tip": "일반 일본어 기사 · 절기 읽기 표 있음"},
+  {"lv": "N2", "t": "料理の名脇役：日本の香酸かんきつユズ、スダチ、カボス", "url": "https://www.nippon.com/ja/japan-topics/b06008/", "src": "nippon.com", "ko": "유자·스다치·카보스 비교", "tip": "긴 기사 · 음식·농업 어휘"}
+ ]
+}
